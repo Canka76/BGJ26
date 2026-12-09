@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using BGJ26.Potion;
+using BGJ26.Story;
+using BGJ26.UI;
+using UnityEngine;
+
+namespace BGJ26.Game
+{
+    public enum ShopPhase { Boot, ChapterStart, Dialogue, Brewing, ChapterEnd, Done }
+
+    /// <summary>
+    /// Top-level game FSM. Owns StoryFlags and coordinates BrewController, DialogueView,
+    /// BrewView, and DialogueRuntime through a strict transition table.
+    /// </summary>
+    public sealed class ShopLoop : MonoBehaviour
+    {
+        private BrewController _brew;
+        private DialogueView _dialogueView;
+        private BrewView _brewView;
+        private readonly StoryFlags _flags = new StoryFlags();
+        private DialogueRuntime _runtime;
+        private List<StoryDoc> _chapters;
+        private readonly HashSet<string> _playedChapters = new HashSet<string>(StringComparer.Ordinal);
+
+        public ShopPhase Phase { get; private set; }
+
+        private void Awake()
+        {
+            _brew = GetComponent<BrewController>();
+            _dialogueView = GetComponent<DialogueView>();
+            _brewView = GetComponent<BrewView>();
+
+            _chapters = StoryDatabase.LoadChapters();
+            _chapters.Sort(StoryDatabase.CompareChapters);
+
+            _brew.Brewed += OnBrewed;
+
+            _dialogueView.OnAdvance += OnAdvance;
+            _dialogueView.OnChoose  += OnChoose;
+        }
+
+        private void Start()
+        {
+            SetPhase(ShopPhase.ChapterStart);
+        }
+
+        private void SetPhase(ShopPhase next)
+        {
+            bool valid = (Phase, next) switch
+            {
+                (ShopPhase.Boot,        ShopPhase.ChapterStart) => true,
+                (ShopPhase.ChapterStart,ShopPhase.Dialogue)     => true,
+                (ShopPhase.Dialogue,    ShopPhase.Brewing)      => true,
+                (ShopPhase.Dialogue,    ShopPhase.ChapterEnd)   => true,
+                (ShopPhase.Brewing,     ShopPhase.Dialogue)     => true,
+                (ShopPhase.Brewing,     ShopPhase.ChapterEnd)   => true,
+                (ShopPhase.ChapterEnd,  ShopPhase.ChapterStart) => true,
+                (ShopPhase.ChapterEnd,  ShopPhase.Done)         => true,
+                _ => false
+            };
+
+            if (!valid)
+            {
+                Debug.LogError($"[ShopLoop] Invalid phase transition {Phase} → {next}");
+                return;
+            }
+
+            Phase = next;
+            OnEnterPhase(next);
+        }
+
+        private void OnEnterPhase(ShopPhase phase)
+        {
+            switch (phase)
+            {
+                case ShopPhase.ChapterStart:
+                    EnterChapterStart();
+                    break;
+
+                case ShopPhase.Dialogue:
+                    _brewView.Hide();
+                    _dialogueView.Show();
+                    _dialogueView.Render(_runtime);
+                    break;
+
+                case ShopPhase.Brewing:
+                    _dialogueView.Hide();
+                    _brewView.Setup(_brew, _runtime);
+                    _brewView.Show();
+                    break;
+
+                case ShopPhase.ChapterEnd:
+                    EnterChapterEnd();
+                    break;
+
+                case ShopPhase.Done:
+                    _dialogueView.Hide();
+                    _brewView.Hide();
+                    Debug.Log("[ShopLoop] All chapters played. Done.");
+                    break;
+            }
+        }
+
+        private void EnterChapterStart()
+        {
+            StoryDoc next = PickNextChapter();
+            if (next == null)
+            {
+                SetPhase(ShopPhase.Done);
+                return;
+            }
+
+            _playedChapters.Add(next.chapterId);
+            _runtime = new DialogueRuntime(next, _flags);
+            SetPhase(ShopPhase.Dialogue);
+        }
+
+        private void EnterChapterEnd()
+        {
+            Debug.Log($"[ShopLoop] Chapter ended. Outcome: {_runtime?.FinalOutcome}");
+
+            if (PickNextChapter() != null)
+                SetPhase(ShopPhase.ChapterStart);
+            else
+                SetPhase(ShopPhase.Done);
+        }
+
+        private StoryDoc PickNextChapter()
+        {
+            StoryDoc best = null;
+            for (int i = 0; i < _chapters.Count; i++)
+            {
+                var doc = _chapters[i];
+                if (_playedChapters.Contains(doc.chapterId)) continue;
+                if (!_flags.Passes(doc.requireFlags, doc.forbidFlags)) continue;
+
+                if (best == null) { best = doc; continue; }
+
+                int cmp = best.order.CompareTo(doc.order);
+                if (cmp > 0 || (cmp == 0 &&
+                    string.CompareOrdinal(doc.chapterId, best.chapterId) < 0))
+                    best = doc;
+            }
+            return best;
+        }
+
+        private void OnAdvance()
+        {
+            _runtime.Advance();
+            AfterDialogueStep();
+        }
+
+        private void OnChoose(int visibleIndex)
+        {
+            _runtime.Choose(visibleIndex);
+            AfterDialogueStep();
+        }
+
+        private void AfterDialogueStep()
+        {
+            if (_runtime.AwaitingBrew)
+            {
+                SetPhase(ShopPhase.Brewing);
+            }
+            else if (_runtime.Finished)
+            {
+                _dialogueView.Render(_runtime);
+                SetPhase(ShopPhase.ChapterEnd);
+            }
+            else
+            {
+                _dialogueView.Render(_runtime);
+            }
+        }
+
+        private void OnBrewed(BrewResult result)
+        {
+            _runtime.SubmitPotion(result);
+
+            if (_runtime.Finished)
+                SetPhase(ShopPhase.ChapterEnd);
+            else
+                SetPhase(ShopPhase.Dialogue);
+        }
+    }
+}

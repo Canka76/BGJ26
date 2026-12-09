@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mcp-unity": {
+      "command": "C:/Program Files/nodejs/node.exe",
+      "args": [
+        "H:/GitRepos/BGJ26/BGJ26/bgj26/Library/PackageCache/com.gamelovers.mcp-unity@d572dc88f1b9/Server~/build/index.js"
+      ],
+      "env": {
+        "MCP_UNITY_SETTINGS_PATH": "H:/GitRepos/BGJ26/BGJ26/bgj26/ProjectSettings/McpUnitySettings.json",
+        "MCP_UNITY_AUTH_TOKEN_PATH": "H:/GitRepos/BGJ26/BGJ26/bgj26/Library/McpUnity/bridge-token"
+      }
+    }
+  }
+}

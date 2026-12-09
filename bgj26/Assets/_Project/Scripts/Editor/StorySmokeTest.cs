@@ -1,0 +1,404 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BGJ26.Potion;
+using BGJ26.Story;
+using UnityEditor;
+using UnityEngine;
+
+namespace BGJ26.Editor
+{
+    /// <summary>
+    /// Drives DialogueRuntime + BrewSimulation with no scene.
+    /// Menu: Tools/BGJ26/Run Story Smoke Test
+    /// CLI:  -executeMethod BGJ26.Editor.StorySmokeTest.RunFromCli
+    /// Output: Logs/story-smoke.txt
+    /// </summary>
+    public static class StorySmokeTest
+    {
+        private const string StoryFilePath =
+            "Assets/_Project/Story/Resources/Story/main_board.json";
+
+        // -----------------------------------------------------------------------
+
+        [MenuItem("Tools/BGJ26/Run Story Smoke Test")]
+        public static void RunFromMenu()
+        {
+            RunFromCli();
+        }
+
+        public static void RunFromCli()
+        {
+            var transcript = new List<string>();
+
+            // ---- load chapter & brew config -----------------------------------
+            StoryDoc doc;
+            BrewConfig config;
+            try
+            {
+                string json = File.ReadAllText(StoryFilePath);
+                doc    = StoryDatabase.Parse(json, "main_board.json");
+                config = StoryDatabase.LoadBrewConfig();
+            }
+            catch (Exception e)
+            {
+                transcript.Add($"SMOKE FAIL setup: {e.Message}");
+                WriteLog(transcript);
+                Debug.LogError("SMOKE FAIL setup: " + e.Message);
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            transcript.Add("=== Story Smoke Test ===");
+            transcript.Add($"Chapter: {doc.chapterId}  Nodes: {doc.nodes.Length}");
+            transcript.Add(string.Empty);
+
+            // ---- state --------------------------------------------------------
+            int  passed   = 0;
+            const int total = 6;
+            bool anyFail  = false;
+            string failSummary = "";
+
+            // ---- helpers (non-local so goto labels compile cleanly) -----------
+
+            // Returns true when strings match.
+            bool Eq(string got, string expected) =>
+                string.Equals(got, expected, StringComparison.Ordinal);
+
+            // Returns true when floats match within 1e-4.
+            bool EqF(float got, float expected) =>
+                Mathf.Abs(got - expected) < 1e-4f;
+
+            void LogCheck(string caseId, string field, bool ok, string expected, string got)
+            {
+                transcript.Add($"  {caseId} {field}: expected={expected} got={got} [{(ok ? "OK" : "FAIL")}]");
+            }
+
+            // Records a failure, writes the log, schedules exit, sets anyFail.
+            void Fail(string caseId, string expected, string got)
+            {
+                string msg = $"SMOKE FAIL {caseId}: expected {expected} got {got}";
+                transcript.Add(msg);
+                anyFail     = true;
+                failSummary = msg;
+                WriteLog(transcript);
+                Debug.LogError(msg);
+            }
+
+            // Performs the shared dialogue walk on a fresh runtime.
+            // Returns true when the walk lands on iksir_yapimi_c8e8fa1b with AwaitingBrew.
+            bool SharedWalk(DialogueRuntime rt)
+            {
+                rt.Advance();    // 1
+                rt.Choose(0);    // 2
+                rt.Advance();    // 3
+                rt.Advance();    // 4
+                rt.Choose(0);    // 5
+                rt.Choose(0);    // 6
+                rt.Choose(0);    // 7
+                rt.Advance();    // 8
+                return rt.AwaitingBrew && rt.Current != null
+                    && rt.Current.id == "iksir_yapimi_c8e8fa1b";
+            }
+
+            DialogueRuntime MakeRuntime() =>
+                new DialogueRuntime(doc, new StoryFlags());
+
+            // ===================================================================
+            // Case A — cursor at power_elixir centre (0.45,0.45), T=50
+            // ===================================================================
+            transcript.Add("--- Case A: power_elixir ---");
+            {
+                var rt  = MakeRuntime();
+                var sim = new BrewSimulation(config);
+
+                if (!SharedWalk(rt))
+                {
+                    Fail("A", "iksir_yapimi_c8e8fa1b/AwaitingBrew",
+                              rt.Current?.id ?? "null");
+                    goto CaseB;
+                }
+
+                sim.SetPositionForTest(new Vector2(0.45f, 0.45f));
+                // T stays at 50 (default)
+
+                var r = sim.Resolve(rt.CurrentTargetEmotions);
+                transcript.Add($"  BrewResult: {r}");
+
+                bool okId  = Eq(r.EmotionId, "power_elixir");
+                bool okCls = EqF(r.Closeness, 1.00f);
+                bool okFl  = r.Flaw == BrewFlaw.None;
+                LogCheck("A", "EmotionId",  okId,  "power_elixir", r.EmotionId);
+                LogCheck("A", "Closeness",  okCls, "1.0000",       r.Closeness.ToString("F4"));
+                LogCheck("A", "Flaw",       okFl,  "None",         r.Flaw.ToString());
+
+                if (!okId || !okCls || !okFl)
+                {
+                    Fail("A", "power_elixir/1.00/None", r.ToString());
+                    goto CaseB;
+                }
+
+                rt.SubmitPotion(r);
+
+                bool okNode    = Eq(rt.Current.id, "guc_5ba18450");
+                bool okOutcome = rt.FinalOutcome == Outcome.Neutral;
+                LogCheck("A", "node",    okNode,    "guc_5ba18450", rt.Current.id);
+                LogCheck("A", "outcome", okOutcome, "Neutral",      rt.FinalOutcome.ToString());
+
+                if (!okNode || !okOutcome)
+                {
+                    Fail("A", "guc_5ba18450/Neutral",
+                              $"{rt.Current.id}/{rt.FinalOutcome}");
+                    goto CaseB;
+                }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            CaseB:
+            // ===================================================================
+            // Case B — cursor at wisdom_elixir centre (-0.45,-0.45), T=50
+            // ===================================================================
+            transcript.Add("--- Case B: wisdom_elixir ---");
+            {
+                var rt  = MakeRuntime();
+                var sim = new BrewSimulation(config);
+
+                if (!SharedWalk(rt))
+                {
+                    Fail("B", "iksir_yapimi_c8e8fa1b/AwaitingBrew",
+                              rt.Current?.id ?? "null");
+                    goto CaseC;
+                }
+
+                sim.SetPositionForTest(new Vector2(-0.45f, -0.45f));
+
+                var r = sim.Resolve(rt.CurrentTargetEmotions);
+                transcript.Add($"  BrewResult: {r}");
+
+                bool okId  = Eq(r.EmotionId, "wisdom_elixir");
+                bool okCls = EqF(r.Closeness, 1.00f);
+                bool okFl  = r.Flaw == BrewFlaw.None;
+                LogCheck("B", "EmotionId",  okId,  "wisdom_elixir", r.EmotionId);
+                LogCheck("B", "Closeness",  okCls, "1.0000",        r.Closeness.ToString("F4"));
+                LogCheck("B", "Flaw",       okFl,  "None",          r.Flaw.ToString());
+
+                if (!okId || !okCls || !okFl)
+                {
+                    Fail("B", "wisdom_elixir/1.00/None", r.ToString());
+                    goto CaseC;
+                }
+
+                rt.SubmitPotion(r);
+
+                bool okNode    = Eq(rt.Current.id, "bilge_9805e2c2");
+                bool okOutcome = rt.FinalOutcome == Outcome.Neutral;
+                LogCheck("B", "node",    okNode,    "bilge_9805e2c2", rt.Current.id);
+                LogCheck("B", "outcome", okOutcome, "Neutral",        rt.FinalOutcome.ToString());
+
+                if (!okNode || !okOutcome)
+                {
+                    Fail("B", "bilge_9805e2c2/Neutral",
+                              $"{rt.Current.id}/{rt.FinalOutcome}");
+                    goto CaseC;
+                }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            CaseC:
+            // ===================================================================
+            // Case C — cursor at (0,0), T=50 — no overlap → miss
+            // ===================================================================
+            transcript.Add("--- Case C: miss ---");
+            {
+                var rt  = MakeRuntime();
+                var sim = new BrewSimulation(config);
+
+                if (!SharedWalk(rt))
+                {
+                    Fail("C", "iksir_yapimi_c8e8fa1b/AwaitingBrew",
+                              rt.Current?.id ?? "null");
+                    goto CaseD;
+                }
+
+                // cursor stays at (0,0), T stays at 50 — default after construction
+                var r = sim.Resolve(rt.CurrentTargetEmotions);
+                transcript.Add($"  BrewResult: {r}");
+
+                bool okId  = Eq(r.EmotionId, "");
+                bool okCls = EqF(r.Closeness, 0.00f);
+                bool okFl  = r.Flaw == BrewFlaw.None;
+                LogCheck("C", "EmotionId",  okId,  "(empty)", r.EmotionId == "" ? "(empty)" : r.EmotionId);
+                LogCheck("C", "Closeness",  okCls, "0.0000",  r.Closeness.ToString("F4"));
+                LogCheck("C", "Flaw",       okFl,  "None",    r.Flaw.ToString());
+
+                if (!okId || !okCls || !okFl)
+                {
+                    Fail("C", "(miss)/0.00/None", r.ToString());
+                    goto CaseD;
+                }
+
+                rt.SubmitPotion(r);
+
+                bool okNode    = Eq(rt.Current.id, "iksir_yapimi_c8e8fa1b__wrong");
+                bool okOutcome = rt.FinalOutcome == Outcome.Bad;
+                LogCheck("C", "node",    okNode,    "iksir_yapimi_c8e8fa1b__wrong", rt.Current.id);
+                LogCheck("C", "outcome", okOutcome, "Bad",                           rt.FinalOutcome.ToString());
+
+                if (!okNode || !okOutcome)
+                {
+                    Fail("C", "iksir_yapimi_c8e8fa1b__wrong/Bad",
+                              $"{rt.Current.id}/{rt.FinalOutcome}");
+                    goto CaseD;
+                }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            CaseD:
+            // ===================================================================
+            // Case D — 4 drops altin_defne at grind powder (2.0), T=50
+            //   per drop: P += (1,0) * 0.12 * 2.0 * 1.0 = 0.24  → (0.96, 0)
+            //   Mobility = 1 + (50-50)*0.01 = 1.00
+            //   CursorRadius = 0.18 + (50-50)*0.004 = 0.18
+            // ===================================================================
+            transcript.Add("--- Case D: altin_defne × 4 ---");
+            {
+                var sim = new BrewSimulation(config);
+                for (int i = 0; i < 4; i++)
+                    sim.AddDrop("altin_defne", config.tuning.grindPowder);
+
+                float expX   = 0.96f;
+                float expY   = 0.00f;
+                float expMob = 1.00f;
+                float expRad = 0.18f;
+
+                bool okX   = EqF(sim.Position.x,   expX);
+                bool okY   = EqF(sim.Position.y,   expY);
+                bool okMob = EqF(sim.Mobility,      expMob);
+                bool okRad = EqF(sim.CursorRadius,  expRad);
+                LogCheck("D", "Position.x",   okX,   expX.ToString("F4"),   sim.Position.x.ToString("F4"));
+                LogCheck("D", "Position.y",   okY,   expY.ToString("F4"),   sim.Position.y.ToString("F4"));
+                LogCheck("D", "Mobility",     okMob, expMob.ToString("F4"), sim.Mobility.ToString("F4"));
+                LogCheck("D", "CursorRadius", okRad, expRad.ToString("F4"), sim.CursorRadius.ToString("F4"));
+
+                if (!okX || !okY || !okMob || !okRad)
+                {
+                    Fail("D", $"({expX},{expY})/mob={expMob}/rad={expRad}",
+                              $"({sim.Position.x:F4},{sim.Position.y:F4})/mob={sim.Mobility:F4}/rad={sim.CursorRadius:F4}");
+                    goto CaseE;
+                }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            CaseE:
+            // ===================================================================
+            // Case E — ChangeTemperature(+45) → T=95
+            //   CursorRadius = clamp(0.18 + 45*0.004, 0.06, 0.40) = 0.36
+            //   Mobility     = clamp(1 + 45*0.01, 0, 2) = 1.45
+            //   CurrentFlaw  = Overheated (T > 90)
+            // ===================================================================
+            transcript.Add("--- Case E: overheat ---");
+            {
+                var sim = new BrewSimulation(config);
+                sim.ChangeTemperature(+45f);  // 50 + 45 = 95
+
+                float expRad = Mathf.Clamp(0.18f + 45f * 0.0040f, 0.06f, 0.40f);  // 0.36
+                float expMob = Mathf.Clamp(1f    + 45f * 0.0100f, 0f,    2f);      // 1.45
+                BrewFlaw expFl = BrewFlaw.Overheated;
+
+                bool okRad = EqF(sim.CursorRadius,  expRad);
+                bool okFl  = sim.CurrentFlaw == expFl;
+                bool okMob = EqF(sim.Mobility,      expMob);
+                LogCheck("E", "CursorRadius", okRad, expRad.ToString("F4"), sim.CursorRadius.ToString("F4"));
+                LogCheck("E", "CurrentFlaw",  okFl,  expFl.ToString(),      sim.CurrentFlaw.ToString());
+                LogCheck("E", "Mobility",     okMob, expMob.ToString("F4"), sim.Mobility.ToString("F4"));
+
+                if (!okRad || !okFl || !okMob)
+                {
+                    Fail("E", $"rad={expRad}/Overheated/mob={expMob}",
+                              $"rad={sim.CursorRadius:F4}/{sim.CurrentFlaw}/mob={sim.Mobility:F4}");
+                    goto CaseF;
+                }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            CaseF:
+            // ===================================================================
+            // Case F — ChangeTemperature(-45) → T=5
+            //   Mobility = 0 (T < crystallizeAt=10)
+            //   CurrentFlaw = Crystallized
+            //   Drop ejderha_nefesi → Position stays (0,0) because M=0
+            // ===================================================================
+            transcript.Add("--- Case F: crystallized ---");
+            {
+                var sim = new BrewSimulation(config);
+                sim.ChangeTemperature(-45f);  // 50 - 45 = 5
+
+                bool okMob = EqF(sim.Mobility,  0.00f);
+                bool okFl  = sim.CurrentFlaw == BrewFlaw.Crystallized;
+                LogCheck("F", "Mobility",    okMob, "0.0000",         sim.Mobility.ToString("F4"));
+                LogCheck("F", "CurrentFlaw", okFl,  "Crystallized",   sim.CurrentFlaw.ToString());
+
+                if (!okMob || !okFl)
+                {
+                    Fail("F", "Mobility=0/Crystallized",
+                              $"mob={sim.Mobility:F4}/{sim.CurrentFlaw}");
+                    goto Done;
+                }
+
+                // Drop ejderha_nefesi (dir=(0,1)) — M=0 so position must not move
+                sim.AddDrop("ejderha_nefesi", config.tuning.grindMedium);
+
+                bool okX = EqF(sim.Position.x, 0f);
+                bool okY = EqF(sim.Position.y, 0f);
+                LogCheck("F", "Position.x after drop", okX, "0.0000", sim.Position.x.ToString("F4"));
+                LogCheck("F", "Position.y after drop", okY, "0.0000", sim.Position.y.ToString("F4"));
+
+                if (!okX || !okY)
+                {
+                    Fail("F", "(0,0) after drop", $"({sim.Position.x:F4},{sim.Position.y:F4})");
+                    goto Done;
+                }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            Done:
+            transcript.Add(string.Empty);
+
+            if (anyFail)
+            {
+                // failSummary already written to file; write final tally too
+                transcript.Add($"SMOKE FAIL — {passed}/{total} passed");
+                WriteLog(transcript);
+                EditorApplication.Exit(1);
+            }
+            else
+            {
+                transcript.Add($"SMOKE OK {passed}/{total}");
+                WriteLog(transcript);
+                Debug.Log($"SMOKE OK {passed}/{total}. See Logs/story-smoke.txt");
+            }
+        }
+
+        // -----------------------------------------------------------------------
+
+        private static void WriteLog(List<string> lines)
+        {
+            string logsDir = Path.Combine(Directory.GetCurrentDirectory(), "Logs");
+            Directory.CreateDirectory(logsDir);
+            File.WriteAllText(Path.Combine(logsDir, "story-smoke.txt"),
+                string.Join("\n", lines));
+        }
+    }
+}

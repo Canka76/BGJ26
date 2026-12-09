@@ -1,0 +1,39 @@
+{
+  "emotions": [
+    { "id": "ofke",     "displayName": "Öfke",     "x":  0.00, "y":  0.75, "radius": 0.22 },
+    { "id": "keder",    "displayName": "Keder",    "x":  0.00, "y": -0.75, "radius": 0.22 },
+    { "id": "kibir",    "displayName": "Kibir",    "x":  0.75, "y":  0.00, "radius": 0.22 },
+    { "id": "korku",    "displayName": "Korku",    "x": -0.75, "y":  0.00, "radius": 0.22 },
+    { "id": "sucluluk", "displayName": "Suçluluk", "x": -0.45, "y": -0.45, "radius": 0.20 },
+    { "id": "cesaret",  "displayName": "Cesaret",  "x":  0.45, "y":  0.45, "radius": 0.20 },
+
+    { "id": "power_elixir",  "displayName": "Güç (geçici)",      "x":  0.45, "y":  0.45, "radius": 0.22 },
+    { "id": "wisdom_elixir", "displayName": "Bilgelik (geçici)", "x": -0.45, "y": -0.45, "radius": 0.22 }
+  ],
+  "herbs": [
+    { "id": "ejderha_nefesi", "displayName": "Ejderha Nefesi", "dirX":  0, "dirY":  1, "colorHex": "#D9452F" },
+    { "id": "aglayan_sogut",  "displayName": "Ağlayan Söğüt",  "dirX":  0, "dirY": -1, "colorHex": "#3C6FD9" },
+    { "id": "altin_defne",    "displayName": "Altın Defne",    "dirX":  1, "dirY":  0, "colorHex": "#D9B32F" },
+    { "id": "gece_golgesi",   "displayName": "Gece Gölgesi",   "dirX": -1, "dirY":  0, "colorHex": "#7A3CD9" }
+  ],
+  "tuning": {
+    "mapRadius": 1.2,
+    "dropStep": 0.12,
+    "grindFine": 0.5,
+    "grindMedium": 1.0,
+    "grindPowder": 2.0,
+    "baseRadius": 0.18,
+    "minRadius": 0.06,
+    "maxRadius": 0.40,
+    "tempMin": 0,
+    "tempMax": 100,
+    "tempNeutral": 50,
+    "radiusPerDegree": 0.0040,
+    "hotPushPerDegree": 0.0030,
+    "coldPullPerDegree": 0.0040,
+    "heatMobilityPerDegree": 0.0100,
+    "overheatAt": 90,
+    "crystallizeAt": 10,
+    "jitterAmplitude": 0.03
+  }
+}

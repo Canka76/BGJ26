@@ -1,0 +1,264 @@
+{
+    "schemaVersion": 1,
+    "order": 0,
+    "chapterId": "main_board",
+    "displayName": "Main Board",
+    "entryNodeId": "her_veda_bir_baslangictir_985520a7",
+    "requireFlags": [],
+    "forbidFlags": [],
+    "nodes": [
+        {
+            "id": "her_veda_bir_baslangictir_985520a7",
+            "kind": "line",
+            "speaker": "",
+            "text": "Ortaçağ döneminde bir cadıyız. Ustamız savaşta X gidiyor ve kulübeyi bize bırakıyor. Bize tarif defterini ve yalandan büyülerin davranışları değiştirebileceğini anlatıyor...",
+            "nextId": "hoscakal_39f1db1d",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "hoscakal_39f1db1d",
+            "kind": "choice",
+            "speaker": "Usta",
+            "text": "Sonunda zaman geldi Nihavend, artık burası sana emanet.",
+            "nextId": "",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "Ama nasıl yapacağım, daha iksirlerin tariflerini bile bilmiyorum...",
+                    "nextId": "sen_yaparsin_fd686963",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "Hiçbir intikam oğlununuzu geri getirmeyecek",
+                    "nextId": "digerleri_icin_1b3cd9ca",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "korkmus_07a5df8a",
+            "kind": "line",
+            "speaker": "Usta",
+            "text": "Sana defterimi bırakacağım, orada ihitiyacınn olan her şeyi bulacaksın.",
+            "nextId": "uyari_72e828b4",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "uyari_72e828b4",
+            "kind": "choice",
+            "speaker": "Usta",
+            "text": "Sakın unutma, büyük bir gücü elinde tutuyorsun. Bunu nasıl kullanacağın sana bağlı",
+            "nextId": "",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "Elveda, baba.",
+                    "nextId": "ilk_musteri_9a74f540",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "digerleri_icin_1b3cd9ca",
+            "kind": "line",
+            "speaker": "Usta",
+            "text": "Ama başka evlatların KaraKent hainleri tarafından katledilmesini önleyecek.",
+            "nextId": "korkmus_07a5df8a",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "sen_yaparsin_fd686963",
+            "kind": "line",
+            "speaker": "Usta",
+            "text": "Bu işin zor kısmı insanları anlamak iksir yapmak değil. Onların gerçekten neye ihtiyacı olduğunu göreceksin bunu biliyorum",
+            "nextId": "korkmus_07a5df8a",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "ilk_musteri_9a74f540",
+            "kind": "choice",
+            "speaker": "",
+            "text": "Ahh, merhaba....",
+            "nextId": "",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "Yazık olmuş",
+                    "nextId": "hayir_53757d14",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "Savaş yaralarını gururla taşı asker!",
+                    "nextId": "ama_neden_dc7f8033",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "hayir_53757d14",
+            "kind": "choice",
+            "speaker": "",
+            "text": "Yolda gelirken bazı domuzların saldırısına uğradım da",
+            "nextId": "",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "Son zamanda ormanda kılıçlı domuzlar geziyor diye haber almıştım",
+                    "nextId": "evet_62f656a0",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "ama_neden_dc7f8033",
+            "kind": "choice",
+            "speaker": "",
+            "text": "Ne gurur ne gurur!",
+            "nextId": "",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "bakalım sana ne yapabilirim",
+                    "nextId": "iksir_yapimi_c8e8fa1b",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "evet_62f656a0",
+            "kind": "line",
+            "speaker": "",
+            "text": "Hahah, maalesef doğru bilgi.",
+            "nextId": "iksir_yapimi_c8e8fa1b",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "guc_5ba18450",
+            "kind": "end",
+            "speaker": "",
+            "text": "Kendimi şimdiden çok güçlü hissediyorum! O domuzları yok edeceğim teşekkürler!!",
+            "nextId": "",
+            "outcome": "neutral",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "bilge_9805e2c2",
+            "kind": "end",
+            "speaker": "",
+            "text": "Sadece kan dökerek nereye kadar gideceğiz, belki de bunun başka yolları vardır.",
+            "nextId": "",
+            "outcome": "neutral",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_c8e8fa1b",
+            "kind": "brew",
+            "speaker": "",
+            "text": "",
+            "nextId": "iksir_yapimi_c8e8fa1b__verdict",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [
+                "power_elixir",
+                "wisdom_elixir"
+            ],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_c8e8fa1b__verdict",
+            "kind": "verdict",
+            "speaker": "",
+            "text": "",
+            "nextId": "",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": [
+                {
+                    "emotionId": "power_elixir",
+                    "minCloseness": 0.0,
+                    "nextId": "guc_5ba18450"
+                },
+                {
+                    "emotionId": "wisdom_elixir",
+                    "minCloseness": 0.0,
+                    "nextId": "bilge_9805e2c2"
+                },
+                {
+                    "emotionId": "*",
+                    "minCloseness": 0.0,
+                    "nextId": "iksir_yapimi_c8e8fa1b__wrong"
+                }
+            ]
+        },
+        {
+            "id": "iksir_yapimi_c8e8fa1b__wrong",
+            "kind": "end",
+            "speaker": "",
+            "text": "Müşteri şişeye bakıyor, yüzü düşüyor. Bu... istediğim şey değil.",
+            "nextId": "",
+            "outcome": "bad",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        }
+    ]
+}
