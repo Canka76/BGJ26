@@ -122,6 +122,21 @@ namespace BGJ26.Potion
         }
 
         /// <summary>
+        /// Nudges the cursor by a delta expressed in map units, scaled by current Mobility
+        /// and clamped to the map radius. A zero-length delta is ignored.
+        /// </summary>
+        public void Stir(Vector2 deltaMapUnits)
+        {
+            if (deltaMapUnits.sqrMagnitude <= 0f) return;
+
+            var t = _config.tuning;
+            _pos += deltaMapUnits * Mobility;
+
+            if (_pos.magnitude > t.mapRadius)
+                _pos = _pos.normalized * t.mapRadius;
+        }
+
+        /// <summary>
         /// Resolves which emotion (if any) the cursor overlaps. Unknown ids in the list are
         /// skipped with a warning. Returns the best-overlap BrewResult; miss gives EmotionId "".
         /// </summary>

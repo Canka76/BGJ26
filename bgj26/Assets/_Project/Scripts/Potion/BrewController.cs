@@ -44,6 +44,13 @@ namespace BGJ26.Potion
             Changed?.Invoke();
         }
 
+        /// <summary>Stirs the mixture by a delta in map units; raises Changed.</summary>
+        public void Stir(Vector2 deltaMapUnits)
+        {
+            Sim.Stir(deltaMapUnits);
+            Changed?.Invoke();
+        }
+
         /// <summary>Resets the cauldron to neutral state.</summary>
         public void ResetCauldron()
         {

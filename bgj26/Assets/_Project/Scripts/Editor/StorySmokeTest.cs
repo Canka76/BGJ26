@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 6;
+            const int total = 7;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -368,6 +368,44 @@ namespace BGJ26.Editor
                     Fail("F", "(0,0) after drop", $"({sim.Position.x:F4},{sim.Position.y:F4})");
                     goto Done;
                 }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+
+            // ===================================================================
+            // Case G — Stir maths
+            // ===================================================================
+            transcript.Add("--- Case G: stir ---");
+            {
+                var sim = new BrewSimulation(config);
+                var tuning = config.tuning;
+
+                // 1. Mobility scaling: fresh sim Mobility==1.0 at tempNeutral=50
+                float m = sim.Mobility;
+                sim.Stir(new Vector2(1f, 0f));
+                bool okX = EqF(sim.Position.x, m);
+                bool okY = EqF(sim.Position.y, 0f);
+                LogCheck("G", "Stir.x", okX, m.ToString("F4"), sim.Position.x.ToString("F4"));
+                LogCheck("G", "Stir.y", okY, "0.0000",         sim.Position.y.ToString("F4"));
+                if (!okX || !okY)
+                { Fail("G", $"x={m:F4}/y=0", $"x={sim.Position.x:F4}/y={sim.Position.y:F4}"); goto Done; }
+
+                // 2. Clamp: huge stir must not leave the map
+                sim.Stir(new Vector2(10000f, 0f));
+                bool okClamp = EqF(sim.Position.magnitude, tuning.mapRadius);
+                LogCheck("G", "Clamp", okClamp, tuning.mapRadius.ToString("F4"), sim.Position.magnitude.ToString("F4"));
+                if (!okClamp)
+                { Fail("G", $"mag={tuning.mapRadius:F4}", $"mag={sim.Position.magnitude:F4}"); goto Done; }
+
+                // 3. No side effects: drop count and temperature must be untouched by stirring
+                bool okDrop = sim.DropCount == 0;
+                bool okTemp = EqF(sim.Temperature, tuning.tempNeutral);
+                LogCheck("G", "DropCount",   okDrop, "0",    sim.DropCount.ToString());
+                LogCheck("G", "Temperature", okTemp, tuning.tempNeutral.ToString("F4"), sim.Temperature.ToString("F4"));
+                if (!okDrop || !okTemp)
+                { Fail("G", "drop=0/temp=neutral", $"drop={sim.DropCount}/temp={sim.Temperature:F4}"); goto Done; }
 
                 transcript.Add("  PASS");
                 passed++;
