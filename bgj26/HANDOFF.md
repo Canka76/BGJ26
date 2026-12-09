@@ -4,6 +4,11 @@
 **Date:** 2026-12-09  
 **Unity:** 6000.0.71f1 · URP 2D · no asmdefs · no Newtonsoft.Json
 
+> **Brewing mechanics are specified in [`BREWING_DESIGN.md`](BREWING_DESIGN.md) — that
+> document is authoritative.** Read it before touching anything under `Scripts/Potion`
+> or the brew UI. Cursor position changes only through alembic drops and heat, never
+> through free dragging; player-facing input is gestures only, buttons are debug.
+
 ---
 
 ## What was built
