@@ -8,17 +8,23 @@ using UnityEngine.UI;
 namespace BGJ26.UI
 {
     /// <summary>
-    /// Button-driven brewing panel. Built entirely in code via UiFactory.
+    /// Gesture-driven brewing panel, built entirely in code via UiFactory.
+    /// Flow per BREWING_DESIGN.md: drag a herb jar into the mortar, swirl to grind it,
+    /// tip the mortar spout into the alembic, then hold the alembic to drip into the
+    /// cauldron while the flame controls heat. Buttons exist only in the F1 debug row.
     /// Call Setup(brew, runtime) each time the brewing phase is entered.
     /// </summary>
     public sealed class BrewView : MonoBehaviour
     {
         private const float PanelHalfSize        = 100f; // radar half-size in px
         private const float MortarSize           = 80f;  // brown swirl widget
+        private const float AlembicWidth         = 60f;
+        private const float AlembicHeight        = 70f;
         private const float FlameWidth           = 50f;  // orange heat widget
         private const float FlameHeight          = 80f;
         private const float GrindDegreesFullTurn = 1080f;
         private const float DegreesPerPixel      = 0.25f;
+        private const float DripInterval         = 0.3f; // seconds between drops while held
 
         private BrewController _brew;
         private DialogueRuntime _runtime;
@@ -28,15 +34,22 @@ namespace BGJ26.UI
         private readonly List<RectTransform> _emotionKnobs = new List<RectTransform>();
 
         // Gesture components
-        private DragGesture  _stirGesture;
+        private DragGesture  _stirGesture;   // debug only, enabled with the debug row
         private DragGesture  _heatGesture;
         private SwirlGesture _grindGesture;
-        private float        _grindProgress;
+        private HoldGesture  _dripGesture;
+        private DragSource   _spoutSource;
+        private float        _dripTimer;
+
+        // Drop targets, compared against whatever a DragSource was released over
+        private GameObject _mortarTarget;
+        private GameObject _alembicTarget;
 
         // Readout labels
         private Text _tempLabel;
         private Text _flawLabel;
-        private Text _grindLabel;
+        private Text _mortarLabel;
+        private Text _alembicLabel;
 
         // Debug emotion list holder (rebuilt on Setup)
         private Transform _debugRow;
@@ -66,7 +79,7 @@ namespace BGJ26.UI
             var leftT = left.transform;
 
             var radarHint = UiFactory.CreateLabel(leftT, "RadarHint",
-                "▶ Çömlek — içine sürükle: karıştır", 13);
+                "▶ Fal Küresi — damlalar imleci buraya taşır", 13);
             radarHint.color = new Color(0.9f, 0.9f, 0.9f, 1f);
             LE(radarHint.gameObject, 220, 18);
 
@@ -78,11 +91,19 @@ namespace BGJ26.UI
             LE(radarPanel.gameObject, PanelHalfSize * 2f, PanelHalfSize * 2f);
 
             _cursorKnob  = CreateKnob(radarPanel.transform, "Cursor", Color.white, 20f);
+
+            // Free dragging is a debug affordance only; it is switched on with the debug row.
             _stirGesture = radarPanel.gameObject.AddComponent<DragGesture>();
+            _stirGesture.enabled = false;
+
+            var herbHint = UiFactory.CreateLabel(leftT, "HerbHint",
+                "▶ Bitkiyi havana sürükle", 13);
+            herbHint.color = new Color(0.9f, 0.9f, 0.9f, 1f);
+            LE(herbHint.gameObject, 220, 18);
 
             var herbRow = UiFactory.CreateHLayout(leftT, "HerbRow", 6f);
-            herbRow.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 36f);
-            LE(herbRow.gameObject, 220, 36);
+            herbRow.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 44f);
+            LE(herbRow.gameObject, 220, 44);
 
             var serveRow = UiFactory.CreateHLayout(leftT, "ServeRow", 8f);
             serveRow.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 36f);
@@ -94,12 +115,7 @@ namespace BGJ26.UI
                     _brew.Serve(_runtime.CurrentTargetEmotions);
             });
             var resetBtn = UiFactory.CreateButton(serveRow.transform, "Reset", "Kükürt At", 14);
-            resetBtn.onClick.AddListener(() =>
-            {
-                _brew?.ResetCauldron();
-                _grindProgress = 0f;
-                if (_brew != null) _brew.CurrentGrind = _brew.Config.tuning.grindFine;
-            });
+            resetBtn.onClick.AddListener(() => _brew?.ResetCauldron());
 
             // ── Right panel: tools and readout ────────────────────────────────
             var right = UiFactory.CreateVLayout(root, "RightPanel", 8f);
@@ -118,7 +134,7 @@ namespace BGJ26.UI
             LE(title.gameObject, 220, 28);
 
             var mortarHint = UiFactory.CreateLabel(rightT, "MortarHint",
-                "▶ Havan — döndür: öğüt", 13);
+                "▶ Havan — daire çizerek öğüt", 13);
             mortarHint.color = new Color(0.9f, 0.9f, 0.9f, 1f);
             LE(mortarHint.gameObject, 220, 18);
 
@@ -128,12 +144,48 @@ namespace BGJ26.UI
                 new Vector2(MortarSize, MortarSize));
             LE(mortarWidget.gameObject, MortarSize, MortarSize);
             _grindGesture = mortarWidget.gameObject.AddComponent<SwirlGesture>();
+            _mortarTarget = mortarWidget.gameObject;
 
-            _grindLabel = UiFactory.CreateLabel(rightT, "GrindLabel", "", 13);
-            LE(_grindLabel.gameObject, 220, 18);
+            _mortarLabel = UiFactory.CreateLabel(rightT, "MortarLabel", "", 13);
+            LE(_mortarLabel.gameObject, 220, 18);
+
+            // Spout: dragging it into the alembic pours the ground essence across.
+            // It is a separate widget because the mortar itself already consumes drags
+            // for the grinding swirl.
+            var spout = UiFactory.CreateImage(rightT, "Spout",
+                UiFactory.GetKnobSprite(),
+                new Color(0.5f, 0.42f, 0.3f, 1f),
+                new Vector2(220f, 22f));
+            LE(spout.gameObject, 220, 22);
+            var spoutText = UiFactory.CreateLabel(spout.transform, "SpoutLabel",
+                "▼ havanın ağzını imbiğe sürükle", 11);
+            spoutText.alignment     = TextAnchor.MiddleCenter;
+            spoutText.raycastTarget = false;
+            var spoutTextRt = spoutText.GetComponent<RectTransform>();
+            spoutTextRt.anchorMin = Vector2.zero;
+            spoutTextRt.anchorMax = Vector2.one;
+            spoutTextRt.offsetMin = Vector2.zero;
+            spoutTextRt.offsetMax = Vector2.zero;
+            _spoutSource = spout.gameObject.AddComponent<DragSource>();
+
+            var alembicHint = UiFactory.CreateLabel(rightT, "AlembicHint",
+                "▶ İmbik — basılı tut: damlat", 13);
+            alembicHint.color = new Color(0.9f, 0.9f, 0.9f, 1f);
+            LE(alembicHint.gameObject, 220, 18);
+
+            var alembicWidget = UiFactory.CreateImage(rightT, "Alembic",
+                UiFactory.GetKnobSprite(),
+                new Color(0.45f, 0.6f, 0.65f, 1f),
+                new Vector2(AlembicWidth, AlembicHeight));
+            LE(alembicWidget.gameObject, AlembicWidth, AlembicHeight);
+            _dripGesture   = alembicWidget.gameObject.AddComponent<HoldGesture>();
+            _alembicTarget = alembicWidget.gameObject;
+
+            _alembicLabel = UiFactory.CreateLabel(rightT, "AlembicLabel", "", 13);
+            LE(_alembicLabel.gameObject, 220, 18);
 
             var flameHint = UiFactory.CreateLabel(rightT, "FlameHint",
-                "▶ Ateş — yukari/asagi sürükle: isı", 13);
+                "▶ Ateş — yukarı/aşağı sürükle: ısı", 13);
             flameHint.color = new Color(0.9f, 0.9f, 0.9f, 1f);
             LE(flameHint.gameObject, 220, 18);
 
@@ -188,14 +240,49 @@ namespace BGJ26.UI
                 if (Mathf.Abs(d.y) > 0f) _brew.Heat(d.y * DegreesPerPixel);
             };
 
+            // Grinding works in either direction — what matters is how much the pestle
+            // has travelled, not which way round it went.
             _grindGesture.Swept += deg =>
             {
                 if (_brew == null) return;
-                var t = _brew.Config.tuning;
-                _grindProgress = Mathf.Clamp01(_grindProgress + deg / GrindDegreesFullTurn);
-                _brew.CurrentGrind = Mathf.Lerp(t.grindFine, t.grindPowder, _grindProgress);
-                UpdateReadout();
+                _brew.GrindMortar(Mathf.Abs(deg) / GrindDegreesFullTurn);
             };
+
+            _spoutSource.Dropped += (_, target) =>
+            {
+                if (_brew == null || target == null) return;
+                if (target == _alembicTarget || target.transform.IsChildOf(_alembicTarget.transform))
+                    _brew.PourIntoAlembic();
+            };
+        }
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F1)) ToggleDebug();
+
+            if (_brew == null || _dripGesture == null) return;
+
+            if (!_dripGesture.IsHeld || !_brew.Bench.AlembicLoaded)
+            {
+                // Next press should drip straight away rather than wait out a stale timer.
+                _dripTimer = 0f;
+                return;
+            }
+
+            _dripTimer -= Time.deltaTime;
+            if (_dripTimer > 0f) return;
+
+            _brew.Drip();
+            _dripTimer = DripInterval;
+        }
+
+        /// <summary>Shows or hides the developer row, and with it the debug-only stir drag.</summary>
+        private void ToggleDebug()
+        {
+            if (_debugRow == null) return;
+            bool show = !_debugRow.gameObject.activeSelf;
+            _debugRow.gameObject.SetActive(show);
+            if (_stirGesture != null) _stirGesture.enabled = show;
         }
 
         /// <summary>Adds a LayoutElement with fixed preferred size; flexible = 0.</summary>
@@ -215,7 +302,7 @@ namespace BGJ26.UI
 
         /// <summary>
         /// Wires this view to a BrewController and DialogueRuntime for the current brew node.
-        /// Rebuilds dynamic widgets (emotion knobs, herb/grind/temp buttons, debug row).
+        /// Rebuilds dynamic widgets (herb jars, emotion knobs, debug row).
         /// </summary>
         public void Setup(BrewController brew, DialogueRuntime runtime)
         {
@@ -229,18 +316,34 @@ namespace BGJ26.UI
             var config = brew.Config;
             var tuning = config.tuning;
 
-            // Rebuild herb buttons
+            // Rebuild herb jars. Each one is dragged into the mortar rather than clicked —
+            // clicking a herb straight into the cauldron is a debug path only.
             ClearChildren(_herbRowTransform);
             foreach (var herb in config.herbs)
             {
                 string id = herb.id;
-                Color color = ParseHex(herb.colorHex);
-                var btn = UiFactory.CreateButton(_herbRowTransform, "Herb_" + id, herb.displayName, 13);
-                btn.GetComponent<Image>().color = color;
-                btn.onClick.AddListener(() => _brew.Drop(id));
-            }
+                var jar = UiFactory.CreateImage(_herbRowTransform, "Herb_" + id,
+                    UiFactory.GetKnobSprite(), ParseHex(herb.colorHex), new Vector2(50f, 44f));
+                LE(jar.gameObject, 50, 44);
 
-            // Grind and temperature are now gesture-driven; init state set below
+                var jarText = UiFactory.CreateLabel(jar.transform, "JarLabel", herb.displayName, 10);
+                jarText.alignment     = TextAnchor.MiddleCenter;
+                jarText.raycastTarget = false;
+                var jarRt = jarText.GetComponent<RectTransform>();
+                jarRt.anchorMin = Vector2.zero;
+                jarRt.anchorMax = Vector2.one;
+                jarRt.offsetMin = Vector2.zero;
+                jarRt.offsetMax = Vector2.zero;
+
+                var source = jar.gameObject.AddComponent<DragSource>();
+                source.Payload = id;
+                source.Dropped += (payload, target) =>
+                {
+                    if (_brew == null || target == null || _mortarTarget == null) return;
+                    if (target == _mortarTarget || target.transform.IsChildOf(_mortarTarget.transform))
+                        _brew.LoadMortar(payload);
+                };
+            }
 
             // Rebuild emotion knobs on radar
             foreach (var knob in _emotionKnobs)
@@ -277,7 +380,19 @@ namespace BGJ26.UI
 
             // Rebuild debug row
             ClearChildren(_debugRow);
-            UiFactory.CreateLabel(_debugRow, "DebugLabel", "DEBUG", 12);
+            UiFactory.CreateLabel(_debugRow, "DebugLabel", "[F1] GELISTIRICI", 12);
+
+            // Button-driven dropping lives here and nowhere else: it skips the mortar and
+            // alembic entirely, which is exactly why it is a developer shortcut.
+            foreach (var herb in config.herbs)
+            {
+                string id = herb.id;
+                var dropBtn = UiFactory.CreateButton(_debugRow, "DebugHerb_" + id,
+                    $"+ {herb.displayName}", 11);
+                dropBtn.GetComponent<Image>().color = ParseHex(herb.colorHex);
+                dropBtn.onClick.AddListener(() => _brew.Drop(id));
+            }
+
             foreach (string eid in targets)
             {
                 var node = config.Emotion(eid);
@@ -308,9 +423,9 @@ namespace BGJ26.UI
             _changedHandler = OnChanged;
             _brew.Changed += _changedHandler;
 
-            // Reset mortar to unground state for this brew node
-            _grindProgress = 0f;
-            _brew.CurrentGrind = brew.Config.tuning.grindFine;
+            // The mortar and alembic keep whatever was in them; only the cauldron is
+            // tied to the brew node.
+            _brew.CurrentGrind = tuning.grindMedium;
 
             // Initial render
             OnChanged();
@@ -334,7 +449,13 @@ namespace BGJ26.UI
                 BrewFlaw.Crystallized => "Kristalleşme",
                 _                     => string.Empty
             };
-            _grindLabel.text = $"Öğütme: {_brew.CurrentGrind:F2}x";
+            var bench = _brew.Bench;
+            _mortarLabel.text = bench.MortarLoaded
+                ? $"Havan: {HerbName(bench.MortarHerbId)} · {bench.MortarGrind:F2}x"
+                : "Havan boş — bitki sürükle";
+            _alembicLabel.text = bench.AlembicLoaded
+                ? $"İmbik: {HerbName(bench.AlembicHerbId)} · {bench.AlembicGrind:F2}x"
+                : "İmbik boş — havanı dök";
         }
 
         private void UpdateCursorKnob()
@@ -368,6 +489,14 @@ namespace BGJ26.UI
             for (int i = t.childCount - 1; i >= 0; i--)
                 Destroy(t.GetChild(i).gameObject);
         }
+
+        /// <summary>Display name for a herb id, falling back to the raw id.</summary>
+        private string HerbName(string herbId)
+        {
+            var herb = _brew?.Config?.Herb(herbId);
+            return herb != null ? herb.displayName : herbId;
+        }
+
 
         private static Color ParseHex(string hex)
         {

@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 7;
+            const int total = 8;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -406,6 +406,64 @@ namespace BGJ26.Editor
                 LogCheck("G", "Temperature", okTemp, tuning.tempNeutral.ToString("F4"), sim.Temperature.ToString("F4"));
                 if (!okDrop || !okTemp)
                 { Fail("G", "drop=0/temp=neutral", $"drop={sim.DropCount}/temp={sim.Temperature:F4}"); goto Done; }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            // ===================================================================
+            // Case H — Mortar and alembic chain
+            // ===================================================================
+            transcript.Add("--- Case H: mortar → alembic → drop ---");
+            {
+                var bench  = new BrewBench(config);
+                var tuning = config.tuning;
+
+                // 1. An empty mortar cannot be ground or poured.
+                bool okEmpty = !bench.Grind(0.5f) && !bench.Pour() && !bench.MortarLoaded;
+                LogCheck("H", "EmptyMortar", okEmpty, "no-op", okEmpty ? "no-op" : "mutated");
+                if (!okEmpty) { Fail("H", "empty mortar is inert", "it changed state"); goto Done; }
+
+                // 2. A fresh herb starts at the fine end of the range.
+                bench.Load("ejderha_nefesi");
+                bool okFresh = EqF(bench.MortarGrind, tuning.grindFine);
+                LogCheck("H", "FreshGrind", okFresh,
+                    tuning.grindFine.ToString("F4"), bench.MortarGrind.ToString("F4"));
+                if (!okFresh) { Fail("H", $"{tuning.grindFine:F4}", $"{bench.MortarGrind:F4}"); goto Done; }
+
+                // 3. Half a grind lands halfway between fine and powder, and grinding
+                //    past full stays clamped at powder.
+                bench.Grind(0.5f);
+                float halfway = Mathf.Lerp(tuning.grindFine, tuning.grindPowder, 0.5f);
+                bool okHalf = EqF(bench.MortarGrind, halfway);
+                LogCheck("H", "HalfGrind", okHalf, halfway.ToString("F4"), bench.MortarGrind.ToString("F4"));
+                if (!okHalf) { Fail("H", $"{halfway:F4}", $"{bench.MortarGrind:F4}"); goto Done; }
+
+                bench.Grind(5f);
+                bool okMax = EqF(bench.MortarGrind, tuning.grindPowder) && !bench.Grind(1f);
+                LogCheck("H", "GrindClamp", okMax,
+                    tuning.grindPowder.ToString("F4"), bench.MortarGrind.ToString("F4"));
+                if (!okMax) { Fail("H", $"{tuning.grindPowder:F4} and inert", $"{bench.MortarGrind:F4}"); goto Done; }
+
+                // 4. Pouring hands the concentration to the alembic and cleans the mortar.
+                bench.Pour();
+                bool okPour = bench.AlembicLoaded
+                           && !bench.MortarLoaded
+                           && bench.AlembicHerbId == "ejderha_nefesi"
+                           && EqF(bench.AlembicGrind, tuning.grindPowder);
+                LogCheck("H", "Pour", okPour, "alembic=ejderha_nefesi@2.0000, mortar empty",
+                    $"alembic={bench.AlembicHerbId}@{bench.AlembicGrind:F4}, mortarLoaded={bench.MortarLoaded}");
+                if (!okPour) { Fail("H", "poured essence", "pour did not transfer"); goto Done; }
+
+                // 5. A drop of that essence moves the cursor by dir * C * mobility.
+                //    ejderha_nefesi points north (0,+1), mobility is 1.0 at neutral heat.
+                var sim = new BrewSimulation(config);
+                sim.AddDrop(bench.AlembicHerbId, bench.AlembicGrind);
+                float expectedY = tuning.dropStep * tuning.grindPowder;
+                bool okDrop = EqF(sim.Position.y, expectedY) && EqF(sim.Position.x, 0f);
+                LogCheck("H", "DistilledDrop", okDrop,
+                    $"x=0.0000/y={expectedY:F4}", $"x={sim.Position.x:F4}/y={sim.Position.y:F4}");
+                if (!okDrop) { Fail("H", $"y={expectedY:F4}", $"y={sim.Position.y:F4}"); goto Done; }
 
                 transcript.Add("  PASS");
                 passed++;
