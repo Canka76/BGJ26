@@ -41,13 +41,14 @@
 
 ## Known working state
 - 0 CS compile errors
-- `SMOKE OK 6/6` (cases A–F: dialogue walk, power_elixir, wisdom_elixir, miss, 4-drop maths, overheat, crystallize)
+- `SMOKE OK 8/8` (cases A–F as before, G stir maths, H mortar → alembic → drop chain)
 - Shop.unity plays: dialogue panel visible, continue/choice buttons clickable
 - MCP Unity connected on port 8090
 
 ## What is NOT yet done
 - **Play-mode full walkthrough** — dialogue→brew→ending loop verified structurally but not played all the way through by a human
-- **Brewing gesture input** — currently buttons only; `BrewSimulation` exposes `Position / Temperature / CursorRadius / Mobility / CurrentFlaw / DropCount` for future mortar/alembic gesture layer
+- **Brewing game feel** — the mortar/alembic/flame gesture chain works, but drops land
+  with no sound, no steam or ice particles and no resonance hum (BREWING_DESIGN.md §4)
 - **Audio, particles, shaders** — none; `BrewFlaw` state is available for visual/audio hooks
 - **Arcweave component rename** — `power_elixir` / `wisdom_elixir` are temporary emotion ids; rename them to real emotion ids (`cesaret`, `kibir`, etc.) in Arcweave, delete the two temp entries from `_brewing.json`, re-import
 - **Second customer board** — `ShopLoop` will auto-select it by `order` once a second chapter file exists

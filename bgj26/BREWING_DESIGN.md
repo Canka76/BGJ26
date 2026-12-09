@@ -104,8 +104,8 @@ Klasik buz ve karıştırıcı yerine iksirin **ısısı** kullanılır (0°C �
 
 - [x] 2B koordinat düzlemi ve vektörel toplama altyapısı
 - [x] 4 bitki için yön vektörleri ve öğütme çarpanları (0.5x – 2.0x)
-- [ ] Havan: bitkiyi havana koyma + dairesel hareketle öğütme (bitki başına `C`)
-- [ ] İmbik: basılı tutma ile damlama hızı ve damla üretim döngüsü
+- [x] Havan: bitkiyi havana koyma + dairesel hareketle öğütme (bitki başına `C`)
+- [x] İmbik: basılı tutma ile damlama hızı ve damla üretim döngüsü
 - [x] Sıcaklığa bağlı radius büyümesi ve `(0,0)` noktasına geri çekilme (lerp)
 - [x] Servis anında çarpışma (circle-to-circle overlap) ve diyalog sistemine `EmotionID` gönderimi
 - [ ] Game feel: damla sesi, buhar/buz partikülleri, rezonans uğultusu
