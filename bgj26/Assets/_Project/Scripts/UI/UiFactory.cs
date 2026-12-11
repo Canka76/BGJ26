@@ -10,41 +10,12 @@ namespace BGJ26.UI
     public static class UiFactory
     {
         private static Font _font;
-        private static Sprite _knob;
 
         private static Font GetFont()
         {
             if (_font == null)
                 _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             return _font;
-        }
-
-        private static Sprite GetKnob()
-        {
-            if (_knob != null) return _knob;
-
-            // Unity 6 no longer exposes UI/Skin/Knob.psd as a builtin resource.
-            // Build a filled circle texture at runtime instead.
-            const int size = 64;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            float r = size * 0.5f;
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = x + 0.5f - r, dy = y + 0.5f - r;
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                    // 1px anti-alias at the edge
-                    float alpha = Mathf.Clamp01(r - dist);
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-                }
-            }
-            tex.Apply();
-            _knob = Sprite.Create(tex,
-                new Rect(0, 0, size, size),
-                new Vector2(0.5f, 0.5f),
-                100f);
-            return _knob;
         }
 
         /// <summary>Creates a full-screen CanvasScaler overlay canvas.</summary>
@@ -137,22 +108,6 @@ namespace BGJ26.UI
             return btn;
         }
 
-        /// <summary>Creates an Image widget with a fixed sizeDelta.</summary>
-        public static Image CreateImage(Transform parent, string name, Sprite sprite,
-                                        Color color, Vector2 sizeDelta)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-
-            var rt = go.AddComponent<RectTransform>();
-            rt.sizeDelta = sizeDelta;
-
-            var img = go.AddComponent<Image>();
-            img.sprite = sprite;
-            img.color  = color;
-            return img;
-        }
-
         /// <summary>Creates a VerticalLayoutGroup container.</summary>
         public static VerticalLayoutGroup CreateVLayout(Transform parent, string name, float spacing = 4f)
         {
@@ -167,23 +122,5 @@ namespace BGJ26.UI
             layout.childForceExpandHeight = false;
             return layout;
         }
-
-        /// <summary>Creates a HorizontalLayoutGroup container.</summary>
-        public static HorizontalLayoutGroup CreateHLayout(Transform parent, string name, float spacing = 4f)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<RectTransform>();
-
-            var layout = go.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = spacing;
-            layout.childAlignment = TextAnchor.MiddleLeft;
-            layout.childForceExpandWidth  = false;
-            layout.childForceExpandHeight = false;
-            return layout;
-        }
-
-        /// <summary>Returns a knob sprite suitable for circular indicators.</summary>
-        public static Sprite GetKnobSprite() => GetKnob();
     }
 }

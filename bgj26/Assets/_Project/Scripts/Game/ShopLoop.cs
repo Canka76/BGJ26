@@ -29,7 +29,11 @@ namespace BGJ26.Game
         {
             _brew = GetComponent<BrewController>();
             _dialogueView = GetComponent<DialogueView>();
-            _brewView = GetComponent<BrewView>();
+            // BrewView lives on its own panel GameObject (built by hand in the editor),
+            // not on ShopLoop, so it can be laid out and tuned without code.
+            _brewView = FindFirstObjectByType<BrewView>(FindObjectsInactive.Include);
+            if (_brewView == null)
+                Debug.LogError("[ShopLoop] No BrewView found in the scene — brewing phase will be skipped.");
 
             _chapters = StoryDatabase.LoadChapters();
             _chapters.Sort(StoryDatabase.CompareChapters);
@@ -79,15 +83,15 @@ namespace BGJ26.Game
                     break;
 
                 case ShopPhase.Dialogue:
-                    _brewView.Hide();
+                    _brewView?.Hide();
                     _dialogueView.Show();
                     _dialogueView.Render(_runtime);
                     break;
 
                 case ShopPhase.Brewing:
                     _dialogueView.Hide();
-                    _brewView.Setup(_brew, _runtime);
-                    _brewView.Show();
+                    _brewView?.Setup(_brew, _runtime);
+                    _brewView?.Show();
                     break;
 
                 case ShopPhase.ChapterEnd:
@@ -96,7 +100,7 @@ namespace BGJ26.Game
 
                 case ShopPhase.Done:
                     _dialogueView.Hide();
-                    _brewView.Hide();
+                    _brewView?.Hide();
                     Debug.Log("[ShopLoop] All chapters played. Done.");
                     break;
             }
