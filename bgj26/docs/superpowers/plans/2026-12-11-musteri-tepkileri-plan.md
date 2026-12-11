@@ -98,12 +98,17 @@ string.Empty; node.anim ??= string.Empty;` ekle. Route döngüsünde (`StoryLoad
 165` civarı) `route.minCloseness` satırını kaldır, `route.emotionId ??= string.Empty;
 route.nextId ??= string.Empty;` kalsın.
 
-- [ ] **Step 3: Projeyi derle, Unity konsolunda derleme hatası olmadığını doğrula**
+- [ ] **Step 3: Projeyi derle, derleme hatalarının yalnızca beklenen üç dosyada
+  olduğunu doğrula**
 
-Derleme hatası beklenir: bu adımdan sonra `main_board.json`'daki `minCloseness` alanları
-`JsonUtility` tarafından sessizce yok sayılır (fazla alan hata vermez), ama Task 7'de
-dosya yeniden import edilene kadar `targetEmotions`/`routes` eski haliyle çalışmaya
-devam eder — bu adımın tek hedefi tipin derlenmesi.
+Bu adımdan sonra proje **derlenmez** — `VerdictRoute.minCloseness` alanı silindiği
+için `ArcweaveImporter.cs:482,493`, `StoryValidator.cs:203,205` ve
+`DialogueRuntime.cs:108` hâlâ bu alana referans veriyor. Beklenen: Unity konsolunda
+(veya `dotnet build`/Unity'nin ürettiği derleme hata listesinde) **yalnızca** bu üç
+dosyadan gelen "`minCloseness` does not exist" hataları görünür, başka hiçbir dosyada
+hata yok. Bu, Task 2/3/4'ün üstleneceği değişikliklerin kapsamını doğrular; proje
+Task 4 tamamlanana kadar derlenmeyecek durumda kalır (sıradaki task'lar bunu
+düzeltir).
 
 - [ ] **Step 4: Commit**
 
@@ -328,6 +333,11 @@ private static VerdictRoute PickRoute(StoryNode verdict, BrewResult result)
     return null;
 }
 ```
+
+`PickRoute`'un hemen üstündeki XML doc-comment'i (`DialogueRuntime.cs:100`,
+"First route whose emotion matches (or is the catch-all '*') and whose minCloseness
+is met.") de güncelle — `minCloseness` ibaresini sil: `/// First route whose emotion
+matches (or is the catch-all '*').`
 
 - [ ] **Step 2: `StorySmokeTest.cs`'deki Case A/B/C'nin beklenen route seçimini
   gözden geçir**
