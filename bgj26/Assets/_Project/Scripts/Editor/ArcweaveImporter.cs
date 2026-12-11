@@ -316,7 +316,7 @@ namespace BGJ26.Editor
                 {
                     EmitBrewNodes(nodeId, speaker, text, nodeSetFlags, outputConns,
                         elements, components, connections, nodeIdByElement,
-                        defaults, file, nodes, findings, allEmotionIdsUsed);
+                        defaults, file, nodes, findings, allEmotionIdsUsed, info);
                     continue;
                 }
 
@@ -332,7 +332,7 @@ namespace BGJ26.Editor
                     nodes.Add(new StoryNode
                     {
                         id = nodeId, kind = "end", speaker = speaker, text = text,
-                        outcome = outcome, nextId = "",
+                        outcome = outcome, nextId = "", sprite = info.Sprite, anim = info.Anim,
                         setFlags       = nodeSetFlags.ToArray(),
                         targetEmotions = Array.Empty<string>(),
                         choices        = Array.Empty<StoryChoice>(),
@@ -378,7 +378,7 @@ namespace BGJ26.Editor
                     nodes.Add(new StoryNode
                     {
                         id = nodeId, kind = "choice", speaker = speaker, text = text,
-                        nextId         = "",
+                        nextId         = "", sprite = info.Sprite, anim = info.Anim,
                         setFlags       = nodeSetFlags.ToArray(),
                         targetEmotions = Array.Empty<string>(),
                         choices        = choices.ToArray(),
@@ -395,7 +395,7 @@ namespace BGJ26.Editor
                     nodes.Add(new StoryNode
                     {
                         id = nodeId, kind = "line", speaker = speaker, text = text,
-                        nextId         = targetNodeId,
+                        nextId         = targetNodeId, sprite = info.Sprite, anim = info.Anim,
                         setFlags       = nodeSetFlags.ToArray(),
                         targetEmotions = Array.Empty<string>(),
                         choices        = Array.Empty<StoryChoice>(),
@@ -444,7 +444,8 @@ namespace BGJ26.Editor
             string file,
             List<StoryNode> nodes,
             List<Finding> findings,
-            SortedSet<string> allEmotionIdsUsed)
+            SortedSet<string> allEmotionIdsUsed,
+            TitleInfo info)
         {
             // collect ordered distinct emotion ids from outputs (for targetEmotions)
             var orderedEmotionIds = new List<string>();
@@ -457,29 +458,18 @@ namespace BGJ26.Editor
                 if (conn == null) continue;
 
                 string rawLabel = StrField(conn, "label");
-                string compUuid = ExtractComponentMention(rawLabel);
-
-                if (string.IsNullOrEmpty(compUuid))
+                var idMatch = Regex.Match(HtmlToText(rawLabel), @"#iksir:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+                if (!idMatch.Success)
                 {
-                    findings.Add(Err(file, nodeId, "brew branch label has no emotion component mention"));
+                    findings.Add(Err(file, nodeId, "brew branch label has no #iksir:<id> tag"));
                     continue;
                 }
-
-                string emotionId = compUuid; // fallback: uuid as id
-                if (components.TryGetValue(compUuid, out var compVal))
-                {
-                    var cd = MiniJson.Obj(compVal);
-                    if (cd != null && cd.TryGetValue("customId", out var cid))
-                    {
-                        string cids = MiniJson.Str(cid);
-                        if (!string.IsNullOrEmpty(cids)) emotionId = cids;
-                    }
-                }
+                string emotionId = idMatch.Groups[1].Value;
 
                 string targetElId   = StrField(conn, "targetid");
                 string targetNodeId = ResolveNodeId(nodeIdByElement, targetElId, findings, file, nodeId, "brew route target");
 
-                routes.Add(new VerdictRoute { emotionId = emotionId, minCloseness = 0f, nextId = targetNodeId });
+                routes.Add(new VerdictRoute { emotionId = emotionId, nextId = targetNodeId });
 
                 if (!string.IsNullOrEmpty(emotionId) && emotionId != "*")
                 {
@@ -490,13 +480,13 @@ namespace BGJ26.Editor
             }
 
             // trailing catch-all
-            routes.Add(new VerdictRoute { emotionId = "*", minCloseness = 0f, nextId = nodeId + "__wrong" });
+            routes.Add(new VerdictRoute { emotionId = "*", nextId = nodeId + "__wrong" });
 
             // brew node
             nodes.Add(new StoryNode
             {
                 id = nodeId, kind = "brew", speaker = speaker, text = text,
-                nextId         = nodeId + "__verdict",
+                nextId         = nodeId + "__verdict", sprite = info.Sprite, anim = info.Anim,
                 setFlags       = setFlags.ToArray(),
                 targetEmotions = orderedEmotionIds.ToArray(),
                 choices        = Array.Empty<StoryChoice>(),
@@ -507,7 +497,7 @@ namespace BGJ26.Editor
             nodes.Add(new StoryNode
             {
                 id = nodeId + "__verdict", kind = "verdict",
-                speaker = "", text = "", nextId = "",
+                speaker = "", text = "", nextId = "", sprite = "", anim = "",
                 setFlags       = Array.Empty<string>(),
                 targetEmotions = Array.Empty<string>(),
                 choices        = Array.Empty<StoryChoice>(),
@@ -519,7 +509,7 @@ namespace BGJ26.Editor
             {
                 id = nodeId + "__wrong", kind = "end",
                 speaker = speaker, text = defaults.wrongPotionText,
-                outcome = defaults.wrongPotionOutcome, nextId = "",
+                outcome = defaults.wrongPotionOutcome, nextId = "", sprite = "", anim = "",
                 setFlags       = Array.Empty<string>(),
                 targetEmotions = Array.Empty<string>(),
                 choices        = Array.Empty<StoryChoice>(),
@@ -609,6 +599,8 @@ namespace BGJ26.Editor
             public string EndOutcome = "";   // empty = untagged
             public List<string> Flags = new List<string>();
             public int? Order;
+            public string Sprite = "";
+            public string Anim = "";
             public string CleanTitle = "";
         }
 
@@ -635,8 +627,14 @@ namespace BGJ26.Editor
             if (orderMatch.Success && int.TryParse(orderMatch.Groups[1].Value, out int ord))
                 info.Order = ord;
 
+            var spriteMatch = Regex.Match(rawTitle, @"#sprite:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (spriteMatch.Success) info.Sprite = spriteMatch.Groups[1].Value;
+
+            var animMatch = Regex.Match(rawTitle, @"#anim:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (animMatch.Success) info.Anim = animMatch.Groups[1].Value;
+
             // remove colon-tags wholesale
-            string clean = Regex.Replace(rawTitle, @"#(end|flag|order):\S+", "", RegexOptions.IgnoreCase);
+            string clean = Regex.Replace(rawTitle, @"#(end|flag|order|sprite|anim):\S+", "", RegexOptions.IgnoreCase);
             // remove bare '#' sigils (bare brew markers — keep the word itself)
             clean = clean.Replace("#", "");
             clean = Regex.Replace(clean, @"\s+", " ").Trim();
@@ -682,19 +680,6 @@ namespace BGJ26.Editor
             }
 
             return string.Empty;
-        }
-
-        // -----------------------------------------------------------------------
-
-        private static readonly Regex MentionRegex = new Regex(
-            @"class=""mention-component[^""]*""\s+data-id=""([0-9a-fA-F\-]+)""",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-        private static string ExtractComponentMention(string rawLabelHtml)
-        {
-            if (string.IsNullOrEmpty(rawLabelHtml)) return string.Empty;
-            var m = MentionRegex.Match(rawLabelHtml);
-            return m.Success ? m.Groups[1].Value : string.Empty;
         }
 
         // -----------------------------------------------------------------------
