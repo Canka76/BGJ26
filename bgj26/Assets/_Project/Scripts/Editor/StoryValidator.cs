@@ -218,7 +218,7 @@ namespace BGJ26.Editor
                             var last = node.routes[node.routes.Length - 1];
                             if (last.emotionId != "*")
                                 findings.Add(Err(file, node.id,
-                                    "last route must be a catch-all (emotionId '*', minCloseness 0)"));
+                                    "last route must be a catch-all (emotionId '*')"));
                         }
 
                         for (int i = 0; i < node.routes.Length; i++)
