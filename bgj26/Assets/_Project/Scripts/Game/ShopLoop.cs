@@ -18,6 +18,7 @@ namespace BGJ26.Game
         private BrewController _brew;
         private DialogueView _dialogueView;
         private BrewView _brewView;
+        private CharacterStage _stage;
         private readonly StoryFlags _flags = new StoryFlags();
         private DialogueRuntime _runtime;
         private List<StoryDoc> _chapters;
@@ -34,6 +35,7 @@ namespace BGJ26.Game
             _brewView = FindFirstObjectByType<BrewView>(FindObjectsInactive.Include);
             if (_brewView == null)
                 Debug.LogError("[ShopLoop] No BrewView found in the scene — brewing phase will be skipped.");
+            _stage = FindFirstObjectByType<CharacterStage>(FindObjectsInactive.Include);
 
             _chapters = StoryDatabase.LoadChapters();
             _chapters.Sort(StoryDatabase.CompareChapters);
@@ -86,6 +88,7 @@ namespace BGJ26.Game
                     _brewView?.Hide();
                     _dialogueView.Show();
                     _dialogueView.Render(_runtime);
+                    _stage?.Apply(_runtime.Current);
                     break;
 
                 case ShopPhase.Brewing:
@@ -176,6 +179,7 @@ namespace BGJ26.Game
             else
             {
                 _dialogueView.Render(_runtime);
+                _stage?.Apply(_runtime.Current);
             }
         }
 
@@ -187,6 +191,7 @@ namespace BGJ26.Game
             {
                 _dialogueView.Show();
                 _dialogueView.Render(_runtime);
+                _stage?.Apply(_runtime.Current);
                 SetPhase(ShopPhase.Dialogue);   // end node renders here; player's continue tap -> OnContinueFromEnd -> ChapterEnd.
                                                  // (Brewing->ChapterEnd stays a valid transition in SetPhase but is no longer reached from this path.)
             }
