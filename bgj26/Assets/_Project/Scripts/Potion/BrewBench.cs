@@ -7,11 +7,13 @@ namespace BGJ26.Potion
     {
         public readonly string HerbId;
         public readonly bool   IsGround;
+        public readonly float  Portion;
 
-        public Grain(string herbId, bool isGround)
+        public Grain(string herbId, bool isGround, float portion)
         {
             HerbId   = herbId;
             IsGround = isGround;
+            Portion  = portion;
         }
     }
 
@@ -29,10 +31,10 @@ namespace BGJ26.Potion
         public bool AlembicLoaded => Count > 0;
 
         /// <summary>Queues one grain. False (no-op) when herbId is empty.</summary>
-        public bool AddGrain(string herbId, bool isGround)
+        public bool AddGrain(string herbId, bool isGround, float portion = 1f)
         {
             if (string.IsNullOrEmpty(herbId)) return false;
-            _grains.Enqueue(new Grain(herbId, isGround));
+            _grains.Enqueue(new Grain(herbId, isGround, portion));
             return true;
         }
 

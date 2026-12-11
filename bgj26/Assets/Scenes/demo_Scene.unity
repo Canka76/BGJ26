@@ -3306,6 +3306,7 @@ GameObject:
   - component: {fileID: 1403411242}
   - component: {fileID: 1403411241}
   - component: {fileID: 1403411240}
+  - component: {fileID: 1403411243}
   m_Layer: 0
   m_Name: BenchRoot
   m_TagString: Untagged
@@ -3359,6 +3360,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1403411243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1403411239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9779ff1b197bf684182eff7e65e0a928, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _fragmentPrefab: {fileID: 7773771041644784600, guid: 7b12b996569961740b9465b882880f72, type: 3}
+  _capacity: 32
+  _spawnRadius: 0.18
+  _minSpeed: 0.6
+  _maxSpeed: 1.4
+  _coneDegrees: 55
+  _maxSpin: 180
 --- !u!1 &1543293430
 GameObject:
   m_ObjectHideFlags: 0

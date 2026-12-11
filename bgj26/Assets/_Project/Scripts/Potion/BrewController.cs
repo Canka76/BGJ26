@@ -45,9 +45,9 @@ namespace BGJ26.Potion
         }
 
         /// <summary>Queues a grain of material into the alembic. See BrewBench.AddGrain.</summary>
-        public bool AddToAlembic(string herbId, bool isGround)
+        public bool AddToAlembic(string herbId, bool isGround, float portion = 1f)
         {
-            if (!Bench.AddGrain(herbId, isGround)) return false;
+            if (!Bench.AddGrain(herbId, isGround, portion)) return false;
             Changed?.Invoke();
             return true;
         }
@@ -60,7 +60,7 @@ namespace BGJ26.Potion
         public bool Drip()
         {
             if (!Bench.TryTakeGrain(out var grain)) return false;
-            float grind = grain.IsGround ? Config.tuning.grindGround : Config.tuning.grindWhole;
+            float grind = (grain.IsGround ? Config.tuning.grindGround : Config.tuning.grindWhole) * grain.Portion;
             Sim.AddDrop(grain.HerbId, grind);
             Changed?.Invoke();
             return true;

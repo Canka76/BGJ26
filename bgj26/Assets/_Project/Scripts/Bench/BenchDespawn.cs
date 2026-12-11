@@ -18,12 +18,20 @@ namespace BGJ26.Bench
         private SpriteRenderer _renderer;
         private float _idleTimer;
         private bool _fading;
+        private Vector3 _baseScale = Vector3.one;
 
         private void Awake()
         {
             _leaf     = GetComponent<HerbLeaf>();
             _follow   = GetComponent<CarriedFollow>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
+        }
+
+        private void OnEnable()
+        {
+            _baseScale = transform.localScale;
+            _idleTimer = 0f;
+            ResetFade();
         }
 
         private void Update()
@@ -40,7 +48,7 @@ namespace BGJ26.Bench
 
             if (transform.position.y < _tableBottomY)
             {
-                Destroy(gameObject);
+                _leaf.Despawn();
                 return;
             }
 
@@ -50,13 +58,13 @@ namespace BGJ26.Bench
             float fadeT = (_idleTimer - _despawnDelay) / _fadeDuration;
             if (fadeT >= 1f)
             {
-                Destroy(gameObject);
+                _leaf.Despawn();
                 return;
             }
 
             _fading = true;
             float a = 1f - fadeT;
-            transform.localScale = Vector3.one * a;
+            transform.localScale = _baseScale * a;
             if (_renderer != null)
             {
                 var c = _renderer.color;
@@ -67,12 +75,13 @@ namespace BGJ26.Bench
         private void ResetFade()
         {
             _fading = false;
-            transform.localScale = Vector3.one;
+            transform.localScale = _baseScale;
             if (_renderer != null)
             {
                 var c = _renderer.color;
                 _renderer.color = new Color(c.r, c.g, c.b, 1f);
             }
         }
+
     }
 }

@@ -14,6 +14,7 @@ namespace BGJ26.Bench
         [SerializeField] private float _swaySpeed = 3f;
 
         private Rigidbody2D _body;
+        private HerbLeaf _leaf;
         private Vector2 _lastPos;
         private bool _carrying;
         private int _grabFrame;
@@ -21,6 +22,7 @@ namespace BGJ26.Bench
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
+            _leaf = GetComponent<HerbLeaf>();
         }
 
         public void OnGrabbed()
@@ -63,7 +65,7 @@ namespace BGJ26.Bench
             else if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
             {
                 BenchHand.Instance.Release();
-                Destroy(gameObject);
+                if (_leaf != null) _leaf.Despawn();
             }
         }
     }

@@ -21,9 +21,9 @@ namespace BGJ26.Bench
             var leaf = other.GetComponent<HerbLeaf>();
             if (leaf == null || _brew == null) return;
 
-            _brew.AddToAlembic(leaf.HerbId, leaf.IsGround);
+            _brew.AddToAlembic(leaf.HerbId, leaf.IsGround, leaf.Portion);
             if (_puff != null) _puff.Play();
-            Destroy(leaf.gameObject);
+            leaf.Despawn();
         }
     }
 }

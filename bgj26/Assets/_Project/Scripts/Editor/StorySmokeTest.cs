@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 8;
+            const int total = 9;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -477,6 +477,62 @@ namespace BGJ26.Editor
                 LogCheck("H", "DistilledDrops", okDrop,
                     $"x=0.0000/y={expectedY:F4}", $"x={sim.Position.x:F4}/y={sim.Position.y:F4}");
                 if (!okDrop) { Fail("H", $"y={expectedY:F4}", $"y={sim.Position.y:F4}"); goto Done; }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            // ===================================================================
+            // Case I — Fragment portions. A crushed leaf bursts into N fragments that
+            // together are worth exactly what one ground leaf was worth; grindGround
+            // halved equals grindWhole; AddGrain's default portion is a whole leaf.
+            // ===================================================================
+            transcript.Add("--- Case I: fragment portions ---");
+            {
+                var tuning = config.tuning;
+
+                // 1. Four quarter-portion ground grains distil to the same cursor as
+                //    one whole-portion ground grain: fragments reconstitute one leaf.
+                var simA = new BrewSimulation(config);
+                var benchA = new BrewBench();
+                for (int i = 0; i < 4; i++) benchA.AddGrain("ejderha_nefesi", true, 0.25f);
+                for (int i = 0; i < 4; i++)
+                {
+                    benchA.TryTakeGrain(out var g);
+                    simA.AddDrop(g.HerbId, tuning.grindGround * g.Portion);
+                }
+
+                var simB = new BrewSimulation(config);
+                var benchB = new BrewBench();
+                benchB.AddGrain("ejderha_nefesi", true, 1f);
+                benchB.TryTakeGrain(out var gWhole);
+                simB.AddDrop(gWhole.HerbId, tuning.grindGround * gWhole.Portion);
+
+                bool okSplit = EqF(simA.Position.x, simB.Position.x) && EqF(simA.Position.y, simB.Position.y);
+                LogCheck("I", "PortionSplit", okSplit,
+                    $"x={simB.Position.x:F4}/y={simB.Position.y:F4}", $"x={simA.Position.x:F4}/y={simA.Position.y:F4}");
+                if (!okSplit) { Fail("I", "fragments == one ground leaf", $"x={simA.Position.x:F4}/y={simA.Position.y:F4}"); goto Done; }
+
+                // 2. A half-portion ground grain is worth exactly one whole-portion
+                //    whole grain (grindGround * 0.5 == grindWhole).
+                var simC = new BrewSimulation(config);
+                simC.AddDrop("ejderha_nefesi", tuning.grindGround * 0.5f);
+
+                var simD = new BrewSimulation(config);
+                simD.AddDrop("ejderha_nefesi", tuning.grindWhole * 1f);
+
+                bool okHalf = EqF(simC.Position.x, simD.Position.x) && EqF(simC.Position.y, simD.Position.y);
+                LogCheck("I", "HalfGroundEqualsWhole", okHalf,
+                    $"x={simD.Position.x:F4}/y={simD.Position.y:F4}", $"x={simC.Position.x:F4}/y={simC.Position.y:F4}");
+                if (!okHalf) { Fail("I", "half-ground == whole", $"x={simC.Position.x:F4}/y={simC.Position.y:F4}"); goto Done; }
+
+                // 3. AddGrain's default portion is a whole leaf.
+                var benchE = new BrewBench();
+                benchE.AddGrain("ejderha_nefesi", false);
+                benchE.TryTakeGrain(out var gDefault);
+                bool okDefault = EqF(gDefault.Portion, 1f);
+                LogCheck("I", "DefaultPortionWhole", okDefault, "1.0000", gDefault.Portion.ToString("F4"));
+                if (!okDefault) { Fail("I", "default portion 1.0", $"{gDefault.Portion:F4}"); goto Done; }
 
                 transcript.Add("  PASS");
                 passed++;

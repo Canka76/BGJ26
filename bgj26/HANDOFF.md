@@ -5,137 +5,140 @@
 **Unity:** 6000.0.71f1 · URP 2D · no asmdefs · no Newtonsoft.Json · legacy `UnityEngine.Input`
 
 > **Full build plan:** `local://mortar-grinding-plan.md` (session artifact; copy its
-> content into the repo if you want it durable). The grinding mechanic is now
-> **physical, side-view, world-space 2D physics** on the table in `demo_Scene.unity` —
-> the old UI-gesture mortar (`SwirlGesture`/`DragSource`) is gone.
+> content into the repo if you want it durable). This handoff supersedes the previous
+> one in the same file — read "What changed this session" below for the
+> fragment-pool + sizing work layered on top of the original physical bench.
 
 ---
 
 ## What changed this session
 
-### Data model (`Scripts/Potion/`)
-- **`BrewBench`** rewritten from mortar-progress state to a FIFO **grain queue**:
-  `Grain(herbId, isGround)`, `AddGrain`, `TryTakeGrain`, `Count`, `AlembicLoaded`,
-  `Clear`. Ctor is now parameterless (no config needed — grinding happens physically
-  in the world, not computed via a lerp).
-- **`BrewController`**: `LoadMortar/GrindMortar/PourIntoAlembic` deleted. New
-  `AddToAlembic(herbId, isGround)` + rewritten `Drip()` (dequeues one grain, scales by
-  `grindGround` if ground else `grindWhole`).
-- **`BrewTuning`**: `grindFine/grindMedium/grindPowder` → `grindWhole` (1.0) /
-  `grindGround` (2.0, exactly double). Mirrored in `_brewing.json`.
-- Smoke test Case H rewritten against the new contract (empty/FIFO/ratio/distil checks).
-  **`SMOKE OK 8/8` confirmed** after every step of this branch.
+### Crushed-leaf fragment pool (`Scripts/Bench/`)
+A pestle hit that clears `_minCrushImpulse` no longer just flips `HerbLeaf.IsGround` —
+it **bursts the struck leaf into 3–5 pooled fragments** and consumes the original.
 
-### New `BGJ26.Bench` namespace (`Scripts/Bench/`)
-One hand, mutually exclusive: `BenchHand` (`HandState`: Empty/CarryingLeaf/
-HoldingPestle/HoldingMortar), `IBenchGrabbable`. `TryClaim`/`Release` gate every
-interaction; `BenchHand.PointerOverUi` guards against UI clicks reaching the bench.
+- **`HerbLeaf`**: gained `Portion` (1 for a whole leaf, `1/N` for one of N fragments),
+  `Tint`, `Pool`, `Body`, `Despawn()` (returns to pool or `Destroy`s a jar leaf),
+  `InitializeFragment(herbId, color, portion)`. `TakeHit` now calls
+  `LeafFragmentPool.Instance.Burst(this, 3..5)` then `Despawn()`; if no pool is in the
+  scene it falls back to the old single-ground-leaf behavior (never silently breaks).
+- **`LeafFragmentPool`** (new): one instance on `BenchRoot`. Prewarms `_capacity` (32)
+  inactive leaves at `Awake` — **zero allocation** on crush. `Burst` rents from an idle
+  `Stack<HerbLeaf>`, falling back to recycling the oldest live fragment
+  (`Queue<HerbLeaf>`) once exhausted. Fragments scatter outward in a cone with random
+  speed/spin.
+- **Value conservation**: each fragment's `Portion = source.Portion / count`, carried
+  through `Grain.Portion` → `BrewBench.AddGrain(herbId, isGround, portion = 1f)` →
+  `BrewController.Drip()` (`grind *= grain.Portion`). N fragments of one crushed leaf
+  are worth exactly what the single ground leaf was — smoke-test Case I proves this
+  (`PortionSplit`: 4×0.25-portion fragments ≡ 1×1.0-portion leaf).
+- **Destroy routing**: `AlembicIntake`, `BenchDespawn` (×2 sites), `CarriedFollow`
+  (RMB/Esc cancel) all route through `HerbLeaf.Despawn()` now, not raw `Destroy`, so
+  pooled fragments actually return to the pool. `BenchDespawn` resets its fade
+  scale/alpha on `OnEnable` (captures `_baseScale` fresh) so a recycled fragment never
+  inherits a previous fade's shrink.
 
-| Script | Role |
-|---|---|
-| `BenchStation` | Scene root; binds 4 `WorldHerbJar`s + `AlembicIntake` from `BrewConfig` |
-| `WorldHerbJar` | Infinite source; click (hand empty) spawns a `HerbLeaf`, claims `CarryingLeaf` |
-| `HerbLeaf` | Binary `IsGround` state; `TakeHit(impulse)` flips it once, only while `InMortar` |
-| `CarriedFollow` | Leaf-on-cursor while carried; `Rigidbody2D.simulated=false` during carry |
-| `BenchDespawn` | 6s idle timer → fade → destroy; hard net below `_tableBottomY` |
-| `MortarBowl` | Convex wall/floor colliders + sealed lid (binary open/closed at tilt threshold) |
-| `MortarHandling` | Grab + RMB-drag tilt (inverse of mouse X), kinematic `MovePosition` |
-| `PestleHammer` | Dynamic hammer; `OnCollisionEnter2D` sums `ContactPoint2D.normalImpulse` → `TakeHit` |
-| `BenchRespawn` | Returns the pestle to rest if it ever leaves table bounds |
-| `AlembicIntake` | Trigger; any leaf (ground or not) → `BrewController.AddToAlembic` |
+### Sprite/collider size sync (`HerbLeaf.cs`)
+Bug: `CircleCollider2D.radius` was a fixed Inspector value untouched by code, while
+`_renderer.sprite` swaps between differently-sized assets (whole vs ground). In
+`SpriteRenderer`'s default **Simple** draw mode, rendered size comes from the sprite's
+own native pixel bounds × `transform.lossyScale` — independent of the collider — so a
+smaller ground sprite rendered visibly smaller than the (unmoved) collider, looking
+like the leaf was "floating." Confirmed live: `_wholeSprite`/`_groundSprite` were
+different-sized built-in placeholders ("Knob" / "Background").
 
-### `BrewView` (`Scripts/UI/`)
-Lost `_mortar`/`_spout`/`_grindDegreesFullTurn`/`RebuildHerbJars`'s `DragSource`
-wiring. Gained `[SerializeField] BenchStation _bench` — `Setup()` calls
-`_bench.Setup(brew, config)`. Alembic hold-to-drip (`HoldGesture`) and the flame
-(`DragGesture`) stay UI, by design — only the mortar/pestle/jars/alembic *body* are
-physical. `_alembicLabel` now reads `İmbik: {Count} tane` (mixed herbs/ground-states
-share one queue, no more per-herb readout).
+**First attempt used `SpriteDrawMode.Sliced` + explicit `_renderer.size`** — reverted:
+Sliced/Tiled silently ignore `size` on Tight-mesh sprites, which is Unity's **import
+default** for new textures (confirmed via project `.meta` files), so it would have
+broken the moment real herb art replaced the placeholders.
 
-`SwirlGesture` and `DragSource` deleted from `BrewGestures.cs` (confirmed zero other
-callers via repo-wide grep before deletion). `HerbJar.cs` + `HerbJarPrefab.prefab`
-deleted — replaced by `WorldHerbJar` + `Herb_Prefabs.prefab`.
+**Fix actually shipped**: stayed in Simple draw mode. New `[SerializeField, Min(0.01f)]
+private float _spriteDiameter = 1f;` — the one Inspector-editable "leaf size" knob.
+`ApplySize(sprite, factor)` sets the collider's **local** radius to half the sprite's
+own native bounds, then sets `transform.localScale = (_spriteDiameter / native) *
+factor`. Because the collider and renderer share one transform, they land on the same
+world size regardless of which sprite is assigned or its native pixel size — `factor`
+is `1` for a whole leaf, `_fragmentScale` (0.45) for a fragment, and the existing
+despawn fade still works unmodified (it just scales whatever `ApplySize` produced).
+Called from `Awake`, `OnValidate` (live Inspector preview), `Initialize`,
+`InitializeFragment`, and `TakeHit`'s no-pool fallback.
 
-**`HoldGesture` moved to its own file** `Scripts/UI/HoldGesture.cs` — see Known Issues
-below for why.
+### Scene fixes (`demo_Scene.unity`)
+- `LeafFragmentPool` added to `BenchRoot`, `_fragmentPrefab` bound to
+  `Herb_Prefabs.prefab`, `_capacity: 32`. **Add via MCP `update_component` using the
+  bare class name** (`"LeafFragmentPool"`, not `"BGJ26.Bench.LeafFragmentPool"`) — the
+  namespace-qualified name fails with `Component type not found` even after a clean
+  recompile; bare name resolves fine.
+- Deleted stray duplicate `Mortar/Interior (1)` trigger — sat off the mortar entirely
+  at world (0.80, −2.43), so anything landing there was wrongly flagged `InMortar`
+  (grindable in mid-air, exempt from despawn forever). Nothing referenced it.
+- `Mortar/Lid` `BoxCollider2D.isTrigger` set to `false` — it was a trigger, so
+  `MortarBowl.SetLidOpen` toggled a collider that blocked nothing; a pestle swing (or
+  now, a fragment burst) could fly straight off the mortar regardless of tilt.
+
+### Story smoke test (`Scripts/Editor/StorySmokeTest.cs`)
+New **Case I — Fragment portions** (total now 9, was 8): `PortionSplit` (4×0.25-portion
+fragments distil identically to 1×1.0-portion leaf), `HalfGroundEqualsWhole`
+(`grindGround × 0.5 == grindWhole`), `DefaultPortionWhole` (`AddGrain`'s default
+portion is `1f`). Cases A–H untouched.
 
 ---
 
-## Known issues fixed this session (read before re-touching the bench)
+## Known issues fixed previous session (still true, unchanged)
+1. Full-screen `raycastTarget` blocked all bench clicks — fixed, `raycastTarget: false`
+   on `Canvas_Brewing/Background` and `Table`.
+2. Grab-then-instant-release race (`OnMouseDown` fires before `Update` same frame) —
+   fixed via `_grabFrame` guard in every `IBenchGrabbable`.
+3. `HoldGesture` multi-class-file MCP add-component bug — fixed by splitting into its
+   own file; **still add new components via the Editor's Add Component, not the MCP
+   bridge, when in doubt.**
+4. Leaf prefab's hard despawn net was at the old `-2` default, destroying leaves resting
+   on the table instantly instead of fading — fixed, `_tableBottomY = -4.5`.
 
-1. **Full-screen `raycastTarget` blocked all bench clicks.**
-   `Canvas_Brewing/Background` and `Table` Images spanned the entire canvas with
-   `raycastTarget: true`, so `EventSystem.IsPointerOverGameObject()` was `true`
-   everywhere, tripping `BenchHand.PointerOverUi` on every claim/release. **Fixed:**
-   `raycastTarget` set to `false` on both (decorative art, not interactive).
-
-2. **Grab-then-instant-release race.** Unity dispatches `OnMouseDown` *before*
-   `Update` in the same frame, so `GetMouseButtonDown(0)` is still `true` when
-   `CarriedFollow`/`MortarHandling`/`PestleHammer`'s own `Update()` runs moments later
-   that same frame — the release branch fired on the exact click that claimed the
-   object. (Issue #1 had been masking this: PointerOverUi was always true, so the
-   release branch never fired at all — "stuck forever" was actually two bugs
-   cancelling out.) **Fixed:** each holder records `_grabFrame = Time.frameCount` in
-   `OnGrabbed()` and skips its release check while `Time.frameCount == _grabFrame`.
-
-3. **`HoldGesture` kept losing its field wiring.** It used to share a file
-   (`BrewGestures.cs`) with `DragGesture`. The Unity MCP bridge's add-component path
-   can only resolve the *first* class in a multi-class file (`fileID: 11500000`), so
-   every attempt to add `HoldGesture` via the automated tool wrote a broken
-   "Missing Script" stub (`m_Script` with no `guid`) instead of the real component —
-   confirmed directly in the saved scene YAML. **Fixed:** split into its own
-   `HoldGesture.cs`; add it via the Editor's **Add Component** (not the MCP bridge)
-   from now on, it resolves correctly once it's the sole class in its file.
-
-4. **Leaf prefab's despawn net destroyed leaves on the table.**
-   `Herb_Prefabs.prefab`'s `BenchDespawn._tableBottomY` was still the `-2` default;
-   the actual table surface sits around world y ≈ -2.7 (jars at -2.3, alembic at
-   -1.21). Any leaf resting on the table was below `-2` and got destroyed instantly
-   by the hard net, instead of getting the 6s fade. **Fixed:** prefab value and the
-   script's default both set to `-4.5` (below the table, above the screen's bottom
-   edge at world y ≈ -5 for this orthographic camera, size 5, at z=-10).
-
-## Tooling limitation found this session
-`mcp__mcp_unity_update_component` **cannot resolve component-typed field references
-to GameObjects nested below scene root** — only root-level GameObject names resolve;
-nested names (even full paths, even `{"instanceId": N}`) fail with
-`Could not find asset '<name>'`, and at least once this silently **deleted** the
-target component as a side effect of the failed call (reported via
-`xd://report_issue`). **Wire nested-object component references by hand in the
-Inspector**, not via this tool.
+## Tooling limitations found (cumulative)
+- `mcp__mcp_unity_update_component` **cannot resolve component-typed field references
+  to GameObjects nested below scene root** — only root-level names resolve. Wire
+  nested-object component references by hand in the Inspector.
+- `mcp__mcp_unity_update_component`'s `componentName` wants the **bare class name**,
+  not the namespace-qualified one, even though the error message when it fails
+  (`"not found in Unity"`) gives no hint this is the problem — it looks identical to a
+  "script doesn't exist yet, needs recompile" error. Try the bare name before assuming
+  a missing recompile.
+- The MCP bridge occasionally goes unresponsive (`Request timed out`) for 20–40s right
+  after a script recompile or domain reload — this is a reconnect window, not a
+  failure; retry after a short sleep rather than treating it as broken.
+- No input-simulation tool exists (no mouse click / drag into the Game view) — every
+  interactive play-mode check in this project needs a human at the keyboard. Structural
+  verification (component state, console logs, prewarm counts) is all that's
+  automatable.
 
 ---
 
 ## Known working state
-- 0 CS compile errors (confirmed after every step)
-- `SMOKE OK 8/8` (cases A–H; H now exercises the grain-queue contract)
-- Scene has `BenchRoot` (`BenchStation`+`BenchHand`), `Mortar` (bowl + handling + 5
-  child colliders), `Pestile` (hammer + respawn), `Alembic` (intake), 4×`HerbJar`
-  (`WorldHerbJar`), all wired into `BrewView` (`_bench`, `_flame`, `_tempLabel`,
-  `_flawLabel`, `_alembicLabel`, `_resetButton` all set)
+- 0 CS compile errors, 0 warnings (confirmed after every step this session)
+- `SMOKE OK 9/9` (cases A–H unchanged, new case I passes)
+- Scene: `BenchRoot` now has `BenchStation` + `BenchHand` + `LeafFragmentPool`;
+  `Mortar/Interior (1)` removed; `Mortar/Lid` collider solid; everything else as the
+  previous handoff described.
 
 ## What is NOT yet done
-- **`AlembicHold`'s `HoldGesture` component + `BrewView._alembic`** — needs one manual
-  Inspector step (Add Component → HoldGesture, then re-link the field) now that the
-  multi-class-file bug (#3 above) is fixed. Not yet confirmed re-wired as of this
-  handoff.
-- **Full interactive play-mode walkthrough (plan's checks 1–10)** — carry, direct
-  pour, drop-into-mortar (5× no tunnelling), crush flip, tilt-below/above-threshold,
-  intake counting, FIFO drip at 2×/1× magnitude, despawn/off-table destroy,
-  mutual-exclusivity. **Not run this session** — no tool can simulate mouse clicks
-  into the Game view; this needs a human at the keyboard. The three structural bugs
-  above were found and fixed via direct scene/code inspection + reasoning about
-  Unity's execution order, not via a completed interactive pass.
-- **Final whole-branch code review** — not dispatched (blocked on the interactive
-  pass above actually passing first; no point reviewing code whose live behavior
-  hasn't been confirmed).
-- **Physics tuning** — `minCrushImpulse` (0.6), tilt-opens-at (60°), pestle
-  `_followStrength`/`_maxSpeed`, mortar `_followSpeed` are all plan-default starting
-  values, never tuned against real play.
-- **`BenchItem` physics layer** — plan called for a dedicated layer; scene currently
-  uses `Default` for everything. Not blocking, but collision filtering is coarser
-  than planned.
-- Sound, particles (`AlembicIntake._puff` unassigned), shaders — none.
+- **Full interactive play-mode walkthrough** — still not run; no tool can simulate
+  mouse clicks into the Game view. Everything above was verified structurally
+  (component inspection via MCP, console logs, smoke test), not by actually clicking
+  through a crush in the running game. **This is the single most important next step**
+  — in particular, confirm the fragment burst visually looks right (cone spread, speed,
+  spin) and that the sprite/collider now visibly match for both the ground-only
+  fallback leaf and for fragments.
+- `AlembicHold`'s `HoldGesture` wiring — carried over from the previous handoff as
+  unconfirmed; re-check it's still linked.
+- Physics tuning (`minCrushImpulse`, tilt-opens-at, pestle/mortar follow speeds,
+  `LeafFragmentPool`'s `_spawnRadius`/`_minSpeed`/`_maxSpeed`/`_coneDegrees`/`_maxSpin`)
+  — all plan-default starting values, never tuned against real play.
+- `_spriteDiameter` is `1f` on the prefab, matching the old collider radius (0.5) — once
+  real herb art replaces the "Knob"/"Background" placeholders, re-check this still
+  looks right (it's now a single Inspector number instead of being baked into the art).
+- `BenchItem` physics layer, sound, particles (`AlembicIntake._puff` unassigned),
+  shaders — none, as before.
 
 ---
 
@@ -165,26 +168,39 @@ Or move `Server~` somewhere stable and update the path in `.mcp.json`.
 ⚠️ **Do not use `update_component` to wire component-typed fields to nested
 GameObjects** — see Tooling limitation above. Root-level objects resolve fine.
 
+⚠️ **`update_component`'s `componentName` wants the bare class name** (`"MyScript"`),
+not namespace-qualified (`"My.Namespace.MyScript"`) — the latter fails even for a
+freshly-compiled, correctly-named class.
+
 ---
 
 ## Next session checklist
-1. Re-check `AlembicHold` has `HoldGesture` and `BrewView._alembic` is linked.
-2. Enter Play Mode, run the plan's 10 interactive checks in order (full list in
-   `local://mortar-grinding-plan.md` if still available, else see git log for this
-   branch's PR description).
-3. `Tools/BGJ26/Run Story Smoke Test` → confirm `SMOKE OK 8/8` still holds.
-4. `get_console_logs` → zero errors/warnings across the whole pass.
-5. Once (2)–(4) are clean, dispatch the final whole-branch review and merge via
+1. Enter Play Mode, crush a leaf with the pestle, confirm: ~3–5 small ground fragments
+   appear and scatter, sprite and collider visually match on both whole leaves and
+   fragments, fragment pool count plateaus at 32 under repeated crushing.
+2. Re-check `AlembicHold` has `HoldGesture` and `BrewView._alembic` is linked (carried
+   over, unconfirmed).
+3. Run the full interactive walkthrough from the original plan (carry, pour,
+   drop-into-mortar, crush, tilt, intake counting, FIFO drip, despawn, mutual
+   exclusivity) plus the new fragment behavior above.
+4. `Tools/BGJ26/Run Story Smoke Test` → confirm `SMOKE OK 9/9` still holds.
+5. `get_console_logs` → zero errors/warnings across the whole pass.
+6. Once (1)–(5) are clean, dispatch the final whole-branch review and merge via
    `superpowers:finishing-a-development-branch`.
 
 ## Key invariants (do not break)
 - `BrewView` stays inspector-driven: no `UiFactory` calls, no runtime widget
   construction for the UI it still owns (radar, readout, flame, serve/reset).
-- Grinding state lives **only** in the physical world (`HerbLeaf.IsGround`) — the
-  mortar has no abstract progress number anymore; don't reintroduce one.
+- Grinding state lives **only** in the physical world (`HerbLeaf.IsGround`/`Portion`) —
+  the mortar has no abstract progress number; don't reintroduce one.
 - The alembic accepts **both** ground and unground leaves — grinding is optional
   (half effect unground, full/double effect ground), never a gate.
 - `BrewBench.Grain` order is FIFO — `Drip()` must dequeue oldest-first.
+- A crushed leaf's total `Portion` across all its fragments must stay `1.0` — if you
+  change fragment count bounds (`_minFragments`/`_maxFragments`) or the burst math,
+  re-check smoke-test Case I's `PortionSplit` still passes.
+- `LeafFragmentPool` must stay allocation-free on the hot path (`Burst`/`Return`) — no
+  `Instantiate`/`Destroy` outside `Awake`'s prewarm.
 - `_brewing.json` emotion `id` values must match Arcweave component `customId`
   values exactly; `StoryDatabase.LoadBrewConfig()` throws `StoryFormatException` if
   `emotions`, `herbs`, or `tuning` is missing.
