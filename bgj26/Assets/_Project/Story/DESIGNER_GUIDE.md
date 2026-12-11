@@ -1,0 +1,151 @@
+# Arcweave Yazım Rehberi — Potion Shop
+
+Bu dosya, hikâyeyi Arcweave'de yazan kişi içindir. Kod yazmaya gerek yok; her şey
+başlıklara ve bağlantı etiketlerine `#` ile yazılan kısa komutlarla kontrol edilir.
+Import ettiğinde (`Tools/BGJ26/Import Arcweave Export…`) bu etiketler okunur, JSON'a
+çevrilir ve ekrandaki metinden silinir — oyuncu hiçbirini görmez.
+
+> **Not:** `#sprite:`, `#anim:` ve `#iksir:<id>` etiketleri, bu rehberin yazıldığı
+> tasarımın (`docs/superpowers/specs/2026-12-11-musteri-tepkileri-design.md`) parçasıdır
+> ve importer'a henüz işlenmedi. Onaylanıp uygulanana kadar bu üçü çalışmaz; geri kalan
+> her şey (flag'ler, `#end:`, `#if:`, vb.) şu anda çalışan sistemdir.
+>
+> **Ayrıca:** bugünkü kodda bir `end` node'una varıldığında (iksir sonrası ya da düz
+> diyalogla) ekranda hiçbir buton çıkmıyor ve bir sonraki bölüm senkron olarak hemen
+> başlıyor — yani son replik/sprite/anim **hiç görünmeden** geçiliyor. Bu da aynı
+> tasarımın parçası olarak düzeltilecek; düzeltilene kadar yazdığın tüm `end` node'ları
+> (dolayısıyla "yanlış iksir" repliği dahil) test ederken görünmeyebilir.
+
+---
+
+## 1. Bir bölüm/müşteri nasıl başlar
+
+- Her müşteri/bölüm **ayrı bir board**'dur. Board'un `customId`'sini ayarla
+  (`prologue`, `customer_01_soldier` gibi) — bu, çıkan dosyanın adı olur.
+- Board'da **girişi olmayan tek bir element** olmalı; o otomatik olarak başlangıçtır,
+  hiçbir şey tag'lemene gerek yok. İki tane varsa ya da hiç yoksa import hata verir.
+- Bu müşterinin oyunda kaçıncı sırada geleceğini, başlangıç elementinin başlığına
+  `#order:2` yazarak belirle. Sayı küçük olan önce oynanır.
+
+## 2. Diyalog yazımı
+
+- Her kutu (element) bir replik. İçine direkt konuşulan metni yaz.
+- **Konuşmacı:** satırın başına `-Usta: ` yaz, kalan metin replik olur
+  (`-Usta: Sonunda zaman geldi` → konuşmacı "Usta"). Karakter component'i atarsan o
+  kazanır, ama tek karakter olduğu için genelde buna gerek yok.
+- **Tek çıkışı olan** element → oyuncu "Devam" butonuna basar, otomatik ilerler.
+- **Birden fazla etiketli çıkışı olan** element → her bağlantının **etiketi** (label)
+  bir seçenek butonunun metni olur. Buton sırası, Arcweave'de çizdiğin bağlantı sırası.
+  - Etiketli ve etiketsiz çıkışları aynı elementte karıştırma — import hatası verir.
+- **Son (ending):** çıkışı olmayan element otomatik "son" sayılır. Başlığına mutlaka
+  `#end:good`, `#end:neutral` veya `#end:bad` yaz. Yazmazsan `neutral` olur ama bir
+  uyarı düşer — unutma.
+
+## 3. Müşteri tepkisi: sprite ve animasyon
+
+Her element'in başlığına şunları ekleyebilirsin (ikisi de opsiyonel):
+
+| Etiket | Ne yapar |
+|---|---|
+| `#sprite:<ad>` | Müşterinin görünen sprite'ını değiştirir. **Kalıcıdır** — yazmazsan önceki sprite ekranda kalır. |
+| `#anim:<ad>` | O repliğe girildiğinde **bir kez** oynayan kısa hareket. Sprite'tan bağımsız, aynı anda ikisi de olabilir. |
+
+**`<ad>` nereden gelir:** tüm karakter sprite'ları tek bir sayfada (`Assets/_Project/
+Story/Resources/Characters/*.png`), Sprite Editor'da parçalara ayrılmış halde durur.
+`<ad>`, o parçaya Sprite Editor'da verdiğin isimdir — ayrı dosya değil, aynı sayfanın
+bir dilimi. Yeni bir yüz ifadesi gerekiyorsa önce sayfaya eklenip dilimlenmesi gerekir,
+sonra adını buraya yazabilirsin.
+
+**`<ad>` için `#anim`'de kullanılabilecekler** (kodda sabit, büyütülmesi geliştirici
+işi):
+
+| Ad | Ne hissettirir |
+|---|---|
+| `titre` | ufak, hızlı titreme — öfke, şaşkınlık |
+| `zipla` | yukarı sıçrama — sevinç, heyecan |
+| `geri_cekil` | geriye doğru kayma — korku, tiksinti |
+| `solup_git` | soluklaşıp eski haline dönme — hayal kırıklığı, üzüntü |
+
+Örnek: müşteri yanlış iksiri alınca sinirlenip geri çekiliyor →
+
+```
+Başlık: Olmaz böyle şey #sprite:asker_kizgin #anim:geri_cekil
+İçerik: -Asker: Bu da ne böyle?! Ben bunu istemedim!
+```
+
+**Dikkat:** sprite ve animasyon adını yanlış yazarsan (sayfada olmayan bir isim,
+listede olmayan bir hareket) import **hata verir ve hiçbir dosya yazmaz** — oyunda
+sessizce boş kalmaz, hatayı `Logs/story-import.txt`'de görürsün.
+
+## 4. İksir teslimi
+
+Bir müşteriye iksir verdirmek istediğin elementin başlığına `#iksir` (ya da `#brew`)
+yaz — içeriği boş bırakabilirsin, oyuncuya gösterilmez.
+
+Bu elementten çıkan her bağlantı, **bir iksire karşılık gelir**. Bağlantı etiketine
+`#iksir:<id>` yaz; `<id>`, `_brewing.json`'da tanımlı bir iksir/duygu kimliğidir
+(`ofke`, `keder`, `kibir`, `korku`, `sucluluk`, `cesaret` — ya da proje ilerledikçe
+eklenen yenileri). Eşleşme **mutlaktır**: bir iksir → tek bir dal. "Ne kadar iyi
+demlendi" diye bir ayrım yok.
+
+```
+[#iksir elementi] --#iksir:ofke--> [asker öfkeyle tepki verir]
+                  --#iksir:keder--> [asker üzülür]
+```
+
+`#iksir` elementinden hiçbir dala uymayan bir sonuç (yanlış iksir verilirse) otomatik
+olarak `_defaults.json`'daki genel "yanlış iksir" repliğine düşer — ayrıca bir dal
+çizmene gerek yok. (Bu repliğin oyuncuya **görünmesi**, yukarıdaki not'taki `end`
+node düzeltmesine bağlı — bugün kodda oynatılsa bile ekranda durmuyor.)
+
+**Etiketi olmayan `#iksir` çıkışı import hatasıdır** — her dalın hangi iksire ait
+olduğunu mutlaka yaz.
+
+## 5. Flag'ler: müşteriler birbirini hatırlasın
+
+- Bir elemente `#flag:asker_kizdi` yazarsan, oyuncu o node'a vardığında bu flag
+  set edilir — kalıcıdır (bölüm boyunca, oyun kapanana kadar; oyun yeniden
+  başlarsa sıfırlanır).
+- Bir bağlantının etiketine `#if:asker_kizdi` eklersen, o seçenek sadece flag
+  set edilmişse görünür. `#ifnot:asker_kizdi` tam tersi — flag set **değilse**
+  görünür.
+- Demlemeyle ilgili flag'ler otomatik gelir, ayrıca yazmana gerek yok:
+  `brew_missed` (iksir hiçbir duyguya değmedi), `brew_overheated`,
+  `brew_crystallized`, `brew_<id>` (hangi duygu isabet ettiyse).
+
+Örnek: ilk müşteriye öfke iksiri verdiysen ikinci müşteri bunu bilsin —
+
+```
+Müşteri 1, öfke dalı → başlık: #flag:ilk_musteri_ofkeli
+Müşteri 2, bir seçenek bağlantısı → etiket: Duydum ki komşunu kızdırmışsın #if:ilk_musteri_ofkeli
+```
+
+## 6. Sık yapılan hatalar (import bunları yakalar, oyun değil)
+
+| Hata | Ne olur |
+|---|---|
+| Board'da 0 veya 2+ "girişsiz" element | import durur, element adlarını listeler |
+| Bir elementte hem etiketli hem etiketsiz çıkış karışık | import hatası |
+| `#end:` etiketi unutulmuş son | `neutral` + uyarı, import durmaz |
+| `#iksir:` çıkışında etiket yok | import hatası |
+| `#sprite:`/`#anim:` sayfada/listede olmayan bir ad | import hatası |
+| `#if:x` yazılmış ama `x` hiçbir yerde `#flag:x` ile set edilmiyor | uyarı (muhtemel yazım hatası) |
+
+Her import'tan sonra `Tools/BGJ26/Validate Story` çalıştırıp `Logs/story-
+validation.txt`'i kontrol etmek faydalı — import geçse bile erişilemeyen node gibi
+uyarılar orada çıkar.
+
+## 7. Yeni bir müşteri eklerken izlenecek sıra
+
+1. Yeni board aç, `customId` ver.
+2. Girişi olmayan tek elementi yaz, `#order:N` ekle.
+3. Diyaloğu kur: replikler, seçenekler, gerekiyorsa `#sprite:`/`#anim:`.
+4. `#iksir` elementini ekle, her çıkışına `#iksir:<id>` ile bir duygu bağla.
+5. Her dalın sonuna `#end:good|neutral|bad`, istersen son sprite/anim. (Oyuncunun bu
+   son repliği görebilmesi, yukarıdaki `end`-node düzeltmesi uygulanana kadar garanti
+   değil — bkz. dosya başındaki not.)
+6. Önceki müşterilerle bağ kuracaksa `#flag:`/`#if:`/`#ifnot:` ekle.
+7. `Tools/BGJ26/Import Arcweave Export…` → hatasız bitene kadar düzelt.
+8. `Tools/BGJ26/Validate Story` ile uyarıları gözden geçir.
+
+Bu adımların hiçbirinde kod dosyası açmana gerek yok.
