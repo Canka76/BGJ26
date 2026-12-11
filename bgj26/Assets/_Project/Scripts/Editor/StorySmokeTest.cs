@@ -17,7 +17,7 @@ namespace BGJ26.Editor
     public static class StorySmokeTest
     {
         private const string StoryFilePath =
-            "Assets/_Project/Story/Resources/Story/main_board.json";
+            "Assets/_Project/Story/TestFixtures/main_board.json";
 
         // -----------------------------------------------------------------------
 

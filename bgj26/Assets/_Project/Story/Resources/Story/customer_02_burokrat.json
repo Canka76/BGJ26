@@ -1,0 +1,160 @@
+{
+    "schemaVersion": 1,
+    "order": 0,
+    "chapterId": "customer_02_burokrat",
+    "displayName": "1.gün",
+    "entryNodeId": "start_5fbf4d6c",
+    "requireFlags": [],
+    "forbidFlags": [],
+    "nodes": [
+        {
+            "id": "start_5fbf4d6c",
+            "kind": "line",
+            "speaker": "",
+            "text": "Başka bir gece yarısı. Yağmur camlara vurmaya devam ederken gecenin ilk müşterisi yaklaşıyor.",
+            "nextId": "burokrat_f5022d86",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_f5022d86",
+            "kind": "line",
+            "speaker": "Bürokrat",
+            "text": "Kâtip: \"Kapat şu kapıyı, kimse görmeden kapat hemen! Üç gündür tek saniye uyumadım. Yarın sabah Başmüfettiş büyük denetime geliyor.\"",
+            "nextId": "burokrat_df8b67bf",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_df8b67bf",
+            "kind": "line",
+            "speaker": "Bürokrat",
+            "text": "Kâtip: \"Eğer defterlerdeki o... ufacık hesap açıklarını bile fark ederse hepimizi darağacına gönderir. Günlerdir resmen beynim sulandı, önümdeki satırları bile okuyamıyorum.\"",
+            "nextId": "burokrat_c7fd9f9e",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_c7fd9f9e",
+            "kind": "choice",
+            "speaker": "Bürokrat",
+            "text": "\"Bana öyle bir karışım yap ki zihnim jilet gibi keskinleşsin, sabahki teftişte tek bir detayı bile atlamayayım! Bedeli neyse öderim.\"",
+            "nextId": "",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "Kızılkök + İnci çiçeği",
+                    "nextId": "burokrat_773bfc88",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "Kızılkök + Siyah Gala",
+                    "nextId": "burokrat_5ab3ae9f",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "Kızılkök + Fısıltı otu",
+                    "nextId": "burokrat_0de3e2c2",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "İki alakasız şey",
+                    "nextId": "burokrat_2aabd29a",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "burokrat_773bfc88",
+            "kind": "line",
+            "speaker": "Bürokrat",
+            "text": "Kâtip: (Gözleri yuvalarından fırlayacak gibi açılır, hızlı ve neşeli konuşmaya başlar) \"Oha! Kalbim resmen damarlarımda atıyor! Beynimdeki bütün sis dağıldı! Bir de sana sahte doktor diyenler var...  (kısık sesle: bugün de pek bi yakışıklıymışım he)\"",
+            "nextId": "burokrat_3e3976d4",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_5ab3ae9f",
+            "kind": "line",
+            "speaker": "Bürokrat",
+            "text": "Kâtip: \"Hmm sanırım işe yaradı. para tezgahta evet kesinlikle işe yaradı (Kısık sesle: sanki bişeyi unuttun Mücahit) para tezgahta (ikinciye para bırakır). Modern tıpın canı cehenneme\"",
+            "nextId": "burokrat_3e3976d4",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_0de3e2c2",
+            "kind": "line",
+            "speaker": "Bürokrat",
+            "text": "Kâtip: (Gözleri yuvalarından fırlayacak gibi açılır, hızlı ve neşeli konuşmaya başlar) \"Oha! Kalbim resmen damarlarımda atıyor! Beynimdeki bütün sis dağıldı! Bir de sana sahte doktor diyenler var... dostum bu alternatif tıp resmen bir harika! Şimdiden yarına hazırım!",
+            "nextId": "burokrat_3e3976d4",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_2aabd29a",
+            "kind": "end",
+            "speaker": "Bürokrat",
+            "text": "Bürokrat Mücahit iksiri içer, omuzları düşer ve yüzü taş gibi donar.\nKâtip: \"BU HAYATIMDA İÇTİĞİM EN KÖTÜ ŞEY. ENERJI DIŞINDAKI HER ŞEYI HISSETTIM.CANIN CEHENNEME SANA BEŞ KURUŞ VERIRSEM NAMERDIM!\"",
+            "nextId": "",
+            "outcome": "bad",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_3e3976d4",
+            "kind": "line",
+            "speaker": "Bürokrat",
+            "text": "Kâtip: \"Bu arada dükkanın leş gibi rutubet kokuyor, arkadaki kazanı da aylardır yıkamadığın belli oluyor. Ha bir de, geçen ay Lonca Başkanı'yla Başmüfettiş'in yetimhane fonunu aralarında kırıştığını biliyor muydun? Ee aynı anda hem ev hem metresi geçindirmek kolay değil tabii hahahaaa.\"",
+            "nextId": "burokrat_89fd6a4e",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_89fd6a4e",
+            "kind": "end",
+            "speaker": "Bürokrat",
+            "text": "Kâtip: (Elini ağzına kapatmaya çalışır ama duramaz) \"Dur, ben niye bunları söyledim?! Neyse, yarın sabah teftişte harika iş çıkaracağım eyvallah!\"",
+            "nextId": "",
+            "outcome": "good",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        }
+    ]
+}
