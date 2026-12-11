@@ -204,3 +204,34 @@ freshly-compiled, correctly-named class.
 - `_brewing.json` emotion `id` values must match Arcweave component `customId`
   values exactly; `StoryDatabase.LoadBrewConfig()` throws `StoryFormatException` if
   `emotions`, `herbs`, or `tuning` is missing.
+
+---
+
+## Mortar collider/lid fixes (commits `601d8b9`, `dc94695`)
+- `Floor`/`WallLeft`/`WallRight`/`Interior`/`Lid` were parented under `Mortar` at
+  local y ~0.5–1.13, floating above the sprite's actual -0.5..0.5 extent — leaves
+  rested on the root collider's edge instead of entering the bowl. Dropped 1.1
+  local units so the group sits inside the sprite.
+- `Mortar` root `BoxCollider2D` (the grab/click target) is shrunk to the rim area
+  only (`offset: {0, 0.3}`, `size: {1, 0.4}`) and kept solid (`isTrigger: false`).
+  It no longer overlaps `Floor`/`WallLeft`/`WallRight`/`Interior` at all — this is
+  load-bearing, not cosmetic: when it did overlap, tilting the mortar swept a
+  full-sprite solid collider through resting leaves and launched them, and making
+  it a trigger instead made `MortarBowl.OnTriggerEnter2D` fire for the compound
+  rigidbody's *every* trigger collider (Unity delivers 2D trigger callbacks to the
+  rigidbody owner's GameObject for all of its colliders, not just the one that
+  actually overlapped), falsely setting `InMortar = true` for any leaf merely
+  touching the sprite silhouette. Don't re-grow the root collider or re-trigger it
+  without re-checking both failure modes.
+- **`Lid` is `activeSelf: false` again and effectively dead code.**
+  `MortarBowl.SetLidOpen` toggles `_lid.enabled`, but the whole `Lid` GameObject is
+  inactive, so the toggle has no runtime effect either way. It was briefly
+  reactivated this session to fix a fling-out concern, but `SetLidOpen`'s
+  "solid at rest, open past `_tiltOpensAt`" logic then sealed the mouth whenever
+  the mortar wasn't tilted, blocking leaf entry entirely. Walls alone already
+  contain leaves fine during hammering (verified by hand), so Lid was disabled
+  again rather than reworking the open/seal state machine. If you need the
+  fling-out guard back, don't just reactivate it — `SetLidOpen` needs to key off
+  something other than tilt angle (e.g. "is a leaf present AND the pestle is
+  actively swinging"), or the lid needs deleting along with the dead
+  `_lid`/`SetLidOpen` path.
