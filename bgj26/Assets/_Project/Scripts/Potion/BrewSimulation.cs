@@ -78,9 +78,14 @@ namespace BGJ26.Potion
                 return;
             }
 
+            AddVectorStep(herb.Direction * concentration);
+        }
+
+        /// <summary>Advances the cursor by a pre-combined direction-and-concentration vector.</summary>
+        public void AddVectorStep(Vector2 vector)
+        {
             var t = _config.tuning;
-            float m = Mobility;
-            _pos += herb.Direction * t.dropStep * concentration * m;
+            _pos += vector * t.dropStep * Mobility;
 
             if (_pos.magnitude > t.mapRadius)
                 _pos = _pos.normalized * t.mapRadius;

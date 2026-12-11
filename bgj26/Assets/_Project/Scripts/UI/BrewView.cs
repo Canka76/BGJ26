@@ -27,6 +27,7 @@ namespace BGJ26.UI
         [Header("Radar (scrying sphere)")]
         [SerializeField] private RectTransform _radar;
         [SerializeField] private RectTransform _cursorKnob;
+        [SerializeField] private RectTransform _cursorCenterTarget;
         [SerializeField] private EmotionKnob _emotionKnobPrefab;
 
         [Header("World-space bench (mortar, pestle, alembic, herb jars)")]
@@ -140,6 +141,10 @@ namespace BGJ26.UI
             // The debug drop shortcut's concentration is reset per node.
             _brew.CurrentGrind = tuning.grindWhole;
 
+            if (_cursorCenterTarget != null && _cursorKnob.parent != _cursorCenterTarget)
+                _cursorKnob.SetParent(_cursorCenterTarget, false);
+
+            _cursorKnob.anchorMin = _cursorKnob.anchorMax = _cursorKnob.pivot = new Vector2(0.5f, 0.5f);
             OnChanged();
         }
 

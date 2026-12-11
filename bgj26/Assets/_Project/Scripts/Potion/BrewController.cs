@@ -66,6 +66,31 @@ namespace BGJ26.Potion
             return true;
         }
 
+        /// <summary>
+        /// Advances the cursor by one step along the combined vector of all grains
+        /// currently in the alembic, consuming one grain's worth of capacity.
+        /// </summary>
+        public bool PourStep()
+        {
+            int count = Bench.Count;
+            if (count == 0) return false;
+
+            Vector2 total = Vector2.zero;
+            foreach (var g in Bench.Grains)
+            {
+                var herb = Config.Herb(g.HerbId);
+                if (herb == null) continue;
+                float grind = (g.IsGround ? Config.tuning.grindGround : Config.tuning.grindWhole) * g.Portion;
+                total += herb.Direction * grind;
+            }
+
+            if (!Bench.TryTakeGrain(out _)) return false;
+
+            Sim.AddVectorStep(total / count);
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>Changes temperature by delta degrees.</summary>
         public void Heat(float delta)
         {
