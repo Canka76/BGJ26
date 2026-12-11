@@ -73,15 +73,17 @@ namespace BGJ26.UI
 
         private float  _dripTimer;
         private Action _changedHandler;
-        private bool   _wired;      // true once Awake has confirmed every core inspector reference
-        private bool   _debugWired; // true only if the F1 debug row is also fully wired
+        private bool   _wired;        // true once Awake has confirmed every core inspector reference
+        private bool   _contentWired; // true if herb jar / emotion knob prefabs are also wired
+        private bool   _debugWired;   // true only if the F1 debug row is also fully wired
 
         private void Awake()
         {
             _wired = ValidateCoreReferences();
             if (!_wired) { enabled = false; return; }
 
-            _debugWired = ValidateDebugReferences();
+            _contentWired = ValidateContentReferences();
+            _debugWired   = ValidateDebugReferences();
             if (_debugWired)
             {
                 _stirGesture.enabled = false; // debug-only; switched on with the debug row
@@ -134,8 +136,8 @@ namespace BGJ26.UI
             var config = brew.Config;
             var tuning = config.tuning;
 
-            RebuildHerbJars(config);
-            RebuildEmotionKnobs(config, runtime.CurrentTargetEmotions, tuning);
+            if (_contentWired) RebuildHerbJars(config);
+            if (_contentWired) RebuildEmotionKnobs(config, runtime.CurrentTargetEmotions, tuning);
             if (_debugWired) RebuildDebugButtons(config, runtime.CurrentTargetEmotions);
 
             _changedHandler = OnChanged;
@@ -340,9 +342,6 @@ namespace BGJ26.UI
             Need(_panelRoot, nameof(_panelRoot));
             Need(_radar, nameof(_radar));
             Need(_cursorKnob, nameof(_cursorKnob));
-            Need(_emotionKnobPrefab, nameof(_emotionKnobPrefab));
-            Need(_herbJarPrefab, nameof(_herbJarPrefab));
-            Need(_herbJarContainer, nameof(_herbJarContainer));
             Need(_mortar, nameof(_mortar));
             Need(_spout, nameof(_spout));
             Need(_alembic, nameof(_alembic));
@@ -357,6 +356,26 @@ namespace BGJ26.UI
             if (missing.Count == 0) return true;
 
             Debug.LogError($"[BrewView] Missing core inspector references, panel disabled: {string.Join(", ", missing)}");
+            return false;
+        }
+
+        /// <summary>
+        /// Herb jars and emotion knobs need their prefabs before Setup can spawn them.
+        /// Optional like the debug row: a panel without them still brews, it just starts
+        /// with an empty bench and an unmarked radar until the prefabs are wired in.
+        /// </summary>
+        private bool ValidateContentReferences()
+        {
+            var missing = new List<string>();
+            void Need(UnityEngine.Object o, string name) { if (o == null) missing.Add(name); }
+
+            Need(_herbJarPrefab, nameof(_herbJarPrefab));
+            Need(_herbJarContainer, nameof(_herbJarContainer));
+            Need(_emotionKnobPrefab, nameof(_emotionKnobPrefab));
+
+            if (missing.Count == 0) return true;
+
+            Debug.LogWarning($"[BrewView] Herb jars / emotion knobs left out, missing: {string.Join(", ", missing)}");
             return false;
         }
 
