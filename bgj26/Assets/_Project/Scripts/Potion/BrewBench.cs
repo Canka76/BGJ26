@@ -28,6 +28,8 @@ namespace BGJ26.Potion
 
         public int Count => _grains.Count;
 
+        public IReadOnlyCollection<Grain> Grains => _grains;
+
         public bool AlembicLoaded => Count > 0;
 
         /// <summary>Queues one grain. False (no-op) when herbId is empty.</summary>

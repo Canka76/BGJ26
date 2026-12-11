@@ -33,7 +33,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -85,7 +85,7 @@ SpriteRenderer:
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 0
+  m_DrawMode: 1
   m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
@@ -171,6 +171,10 @@ MonoBehaviour:
   _wholeSprite: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
   _groundSprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
   _minCrushImpulse: 0.6
+  _minFragments: 3
+  _maxFragments: 5
+  _fragmentScale: 0.45
+  _spriteDiameter: 1
 --- !u!114 &6142474439501467431
 MonoBehaviour:
   m_ObjectHideFlags: 0

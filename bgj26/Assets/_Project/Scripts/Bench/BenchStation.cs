@@ -20,7 +20,7 @@ namespace BGJ26.Bench
         {
             Brew = brew;
 
-            if (_alembic != null) _alembic.Bind(brew);
+            if (_alembic != null) _alembic.Bind(brew, config);
 
             if (_jars == null) return;
 

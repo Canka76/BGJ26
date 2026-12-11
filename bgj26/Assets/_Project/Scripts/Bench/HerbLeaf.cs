@@ -77,14 +77,7 @@ namespace BGJ26.Bench
         /// </summary>
         private void ApplySize(Sprite sprite, float factor)
         {
-            float native = (sprite != null && sprite.bounds.size.x > 0.0001f)
-                ? sprite.bounds.size.x
-                : 1f;
-
-            if (_collider != null) _collider.radius = native * 0.5f;
-
-            float normalizedScale = _spriteDiameter / native;
-            transform.localScale = Vector3.one * (normalizedScale * factor);
+            transform.localScale = Vector3.one * factor;
         }
 
         /// <summary>Sets the herb identity and tint right after spawn.</summary>
