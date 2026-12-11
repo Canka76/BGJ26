@@ -33,8 +33,8 @@ namespace BGJ26.Potion
         {
             Config = StoryDatabase.LoadBrewConfig();
             Sim = new BrewSimulation(Config);
-            Bench = new BrewBench(Config);
-            CurrentGrind = Config.tuning.grindMedium;
+            Bench = new BrewBench();
+            CurrentGrind = Config.tuning.grindWhole;
         }
 
         /// <summary>Debug shortcut: adds one drop of a herb using CurrentGrind.</summary>
@@ -44,40 +44,24 @@ namespace BGJ26.Potion
             Changed?.Invoke();
         }
 
-        /// <summary>Puts a whole herb into the mortar, replacing whatever was there.</summary>
-        public void LoadMortar(string herbId)
+        /// <summary>Queues a grain of material into the alembic. See BrewBench.AddGrain.</summary>
+        public bool AddToAlembic(string herbId, bool isGround)
         {
-            if (Bench.Load(herbId)) Changed?.Invoke();
-        }
-
-        /// <summary>
-        /// Grinds the herb in the mortar. progressDelta is a fraction of a full grind,
-        /// so a quarter turn of the pestle passes 0.25.
-        /// </summary>
-        public void GrindMortar(float progressDelta)
-        {
-            if (Bench.Grind(progressDelta)) Changed?.Invoke();
-        }
-
-        /// <summary>
-        /// Tips the mortar into the alembic, freezing in the concentration ground so far.
-        /// Returns false when the mortar is empty.
-        /// </summary>
-        public bool PourIntoAlembic()
-        {
-            if (!Bench.Pour()) return false;
+            if (!Bench.AddGrain(herbId, isGround)) return false;
             Changed?.Invoke();
             return true;
         }
 
         /// <summary>
         /// Releases one distilled drop into the cauldron, moving the cursor by the herb
-        /// vector scaled by concentration and heat mobility. False when the alembic is empty.
+        /// vector scaled by the grain's concentration (ground counts double) and heat
+        /// mobility. False when the alembic is empty.
         /// </summary>
         public bool Drip()
         {
-            if (!Bench.AlembicLoaded) return false;
-            Sim.AddDrop(Bench.AlembicHerbId, Bench.AlembicGrind);
+            if (!Bench.TryTakeGrain(out var grain)) return false;
+            float grind = grain.IsGround ? Config.tuning.grindGround : Config.tuning.grindWhole;
+            Sim.AddDrop(grain.HerbId, grind);
             Changed?.Invoke();
             return true;
         }

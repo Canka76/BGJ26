@@ -261,7 +261,7 @@ namespace BGJ26.Editor
 
             CaseD:
             // ===================================================================
-            // Case D — 4 drops altin_defne at grind powder (2.0), T=50
+            // Case D — 4 drops altin_defne at grind ground (2.0), T=50
             //   per drop: P += (1,0) * 0.12 * 2.0 * 1.0 = 0.24  → (0.96, 0)
             //   Mobility = 1 + (50-50)*0.01 = 1.00
             //   CursorRadius = 0.18 + (50-50)*0.004 = 0.18
@@ -270,7 +270,7 @@ namespace BGJ26.Editor
             {
                 var sim = new BrewSimulation(config);
                 for (int i = 0; i < 4; i++)
-                    sim.AddDrop("altin_defne", config.tuning.grindPowder);
+                    sim.AddDrop("altin_defne", config.tuning.grindGround);
 
                 float expX   = 0.96f;
                 float expY   = 0.00f;
@@ -356,7 +356,7 @@ namespace BGJ26.Editor
                 }
 
                 // Drop ejderha_nefesi (dir=(0,1)) — M=0 so position must not move
-                sim.AddDrop("ejderha_nefesi", config.tuning.grindMedium);
+                sim.AddDrop("ejderha_nefesi", config.tuning.grindWhole);
 
                 bool okX = EqF(sim.Position.x, 0f);
                 bool okY = EqF(sim.Position.y, 0f);
@@ -412,56 +412,69 @@ namespace BGJ26.Editor
             }
 
             // ===================================================================
-            // Case H — Mortar and alembic chain
+            // Case H — Alembic grain queue. Grinding is optional: an unground leaf
+            // dropped straight in counts grindWhole, one crushed in the mortar
+            // counts grindGround (2x). Grains distil in the order they landed.
             // ===================================================================
-            transcript.Add("--- Case H: mortar → alembic → drop ---");
+            transcript.Add("--- Case H: alembic grain queue ---");
             {
-                var bench  = new BrewBench(config);
+                var bench  = new BrewBench();
                 var tuning = config.tuning;
 
-                // 1. An empty mortar cannot be ground or poured.
-                bool okEmpty = !bench.Grind(0.5f) && !bench.Pour() && !bench.MortarLoaded;
-                LogCheck("H", "EmptyMortar", okEmpty, "no-op", okEmpty ? "no-op" : "mutated");
-                if (!okEmpty) { Fail("H", "empty mortar is inert", "it changed state"); goto Done; }
+                // 1. An empty alembic is inert, and a grain with no herb is refused.
+                bool okEmpty = !bench.TryTakeGrain(out _)
+                            && bench.Count == 0
+                            && !bench.AlembicLoaded
+                            && !bench.AddGrain(string.Empty, false)
+                            && bench.Count == 0;
+                LogCheck("H", "EmptyAlembic", okEmpty, "no-op", okEmpty ? "no-op" : "mutated");
+                if (!okEmpty) { Fail("H", "empty alembic is inert", "it changed state"); goto Done; }
 
-                // 2. A fresh herb starts at the fine end of the range.
-                bench.Load("ejderha_nefesi");
-                bool okFresh = EqF(bench.MortarGrind, tuning.grindFine);
-                LogCheck("H", "FreshGrind", okFresh,
-                    tuning.grindFine.ToString("F4"), bench.MortarGrind.ToString("F4"));
-                if (!okFresh) { Fail("H", $"{tuning.grindFine:F4}", $"{bench.MortarGrind:F4}"); goto Done; }
+                // 2. Grains queue up, keeping the ground state they arrived with.
+                bool okAdd = bench.AddGrain("ejderha_nefesi", false)
+                          && bench.AddGrain("altin_defne", true)
+                          && bench.Count == 2
+                          && bench.AlembicLoaded;
+                LogCheck("H", "Queued", okAdd, "2", bench.Count.ToString());
+                if (!okAdd) { Fail("H", "2 queued grains", $"{bench.Count}"); goto Done; }
 
-                // 3. Half a grind lands halfway between fine and powder, and grinding
-                //    past full stays clamped at powder.
-                bench.Grind(0.5f);
-                float halfway = Mathf.Lerp(tuning.grindFine, tuning.grindPowder, 0.5f);
-                bool okHalf = EqF(bench.MortarGrind, halfway);
-                LogCheck("H", "HalfGrind", okHalf, halfway.ToString("F4"), bench.MortarGrind.ToString("F4"));
-                if (!okHalf) { Fail("H", $"{halfway:F4}", $"{bench.MortarGrind:F4}"); goto Done; }
+                // 3. They come back out first-in-first-out, ground state intact.
+                bool okFirst = bench.TryTakeGrain(out var g1)
+                            && Eq(g1.HerbId, "ejderha_nefesi") && !g1.IsGround
+                            && bench.Count == 1;
+                LogCheck("H", "FifoFirst", okFirst, "ejderha_nefesi/whole",
+                    $"{g1.HerbId}/{(g1.IsGround ? "ground" : "whole")}");
+                if (!okFirst) { Fail("H", "ejderha_nefesi/whole first", $"{g1.HerbId}"); goto Done; }
 
-                bench.Grind(5f);
-                bool okMax = EqF(bench.MortarGrind, tuning.grindPowder) && !bench.Grind(1f);
-                LogCheck("H", "GrindClamp", okMax,
-                    tuning.grindPowder.ToString("F4"), bench.MortarGrind.ToString("F4"));
-                if (!okMax) { Fail("H", $"{tuning.grindPowder:F4} and inert", $"{bench.MortarGrind:F4}"); goto Done; }
+                bool okSecond = bench.TryTakeGrain(out var g2)
+                             && Eq(g2.HerbId, "altin_defne") && g2.IsGround
+                             && bench.Count == 0;
+                LogCheck("H", "FifoSecond", okSecond, "altin_defne/ground",
+                    $"{g2.HerbId}/{(g2.IsGround ? "ground" : "whole")}");
+                if (!okSecond) { Fail("H", "altin_defne/ground second", $"{g2.HerbId}"); goto Done; }
 
-                // 4. Pouring hands the concentration to the alembic and cleans the mortar.
-                bench.Pour();
-                bool okPour = bench.AlembicLoaded
-                           && !bench.MortarLoaded
-                           && bench.AlembicHerbId == "ejderha_nefesi"
-                           && EqF(bench.AlembicGrind, tuning.grindPowder);
-                LogCheck("H", "Pour", okPour, "alembic=ejderha_nefesi@2.0000, mortar empty",
-                    $"alembic={bench.AlembicHerbId}@{bench.AlembicGrind:F4}, mortarLoaded={bench.MortarLoaded}");
-                if (!okPour) { Fail("H", "poured essence", "pour did not transfer"); goto Done; }
+                // 4. Draining past the end is a no-op, and Clear empties a loaded queue.
+                bench.AddGrain("gece_golgesi", true);
+                bench.Clear();
+                bool okDrained = !bench.TryTakeGrain(out _) && bench.Count == 0;
+                LogCheck("H", "Drained", okDrained, "0", bench.Count.ToString());
+                if (!okDrained) { Fail("H", "drained alembic is inert", $"{bench.Count}"); goto Done; }
 
-                // 5. A drop of that essence moves the cursor by dir * C * mobility.
-                //    ejderha_nefesi points north (0,+1), mobility is 1.0 at neutral heat.
+                // 5. Grinding doubles a drop: ground is worth exactly two whole leaves.
+                bool okRatio = EqF(tuning.grindGround, tuning.grindWhole * 2f);
+                LogCheck("H", "GrindRatio", okRatio,
+                    (tuning.grindWhole * 2f).ToString("F4"), tuning.grindGround.ToString("F4"));
+                if (!okRatio) { Fail("H", $"{tuning.grindWhole * 2f:F4}", $"{tuning.grindGround:F4}"); goto Done; }
+
+                // 6. One whole and one ground drop of ejderha_nefesi (dir 0,+1) move the
+                //    cursor north by dropStep * (grindWhole + grindGround); mobility is
+                //    1.0 at neutral heat.
                 var sim = new BrewSimulation(config);
-                sim.AddDrop(bench.AlembicHerbId, bench.AlembicGrind);
-                float expectedY = tuning.dropStep * tuning.grindPowder;
+                sim.AddDrop("ejderha_nefesi", tuning.grindWhole);
+                sim.AddDrop("ejderha_nefesi", tuning.grindGround);
+                float expectedY = tuning.dropStep * (tuning.grindWhole + tuning.grindGround);
                 bool okDrop = EqF(sim.Position.y, expectedY) && EqF(sim.Position.x, 0f);
-                LogCheck("H", "DistilledDrop", okDrop,
+                LogCheck("H", "DistilledDrops", okDrop,
                     $"x=0.0000/y={expectedY:F4}", $"x={sim.Position.x:F4}/y={sim.Position.y:F4}");
                 if (!okDrop) { Fail("H", $"y={expectedY:F4}", $"y={sim.Position.y:F4}"); goto Done; }
 

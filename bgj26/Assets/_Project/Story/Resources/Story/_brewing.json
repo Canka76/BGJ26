@@ -19,9 +19,8 @@
   "tuning": {
     "mapRadius": 1.2,
     "dropStep": 0.12,
-    "grindFine": 0.5,
-    "grindMedium": 1.0,
-    "grindPowder": 2.0,
+    "grindWhole": 1.0,
+    "grindGround": 2.0,
     "baseRadius": 0.18,
     "minRadius": 0.06,
     "maxRadius": 0.40,

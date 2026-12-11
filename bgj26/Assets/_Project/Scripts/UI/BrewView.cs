@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BGJ26.Bench;
 using BGJ26.Potion;
 using BGJ26.Story;
 using UnityEngine;
@@ -8,13 +9,13 @@ using UnityEngine.UI;
 namespace BGJ26.UI
 {
     /// <summary>
-    /// Gesture-driven brewing panel. The layout is hand-built in the editor (see the
-    /// setup notes in BREWING_DESIGN.md); this component only wires behaviour onto
+    /// Readout + flame + serve/reset panel. The layout is hand-built in the editor (see
+    /// the setup notes in BREWING_DESIGN.md); this component only wires behaviour onto
     /// whatever is assigned in the inspector — it never creates UI itself.
     ///
-    /// Flow: drag a herb jar into the mortar, swirl the mortar to grind it, drag its
-    /// spout into the alembic, then hold the alembic to drip into the cauldron while
-    /// the flame controls heat. Buttons exist only in the F1 debug row.
+    /// The mortar/pestle/alembic/herb jars are physical, world-space objects owned by
+    /// BenchStation (see Assets/_Project/Scripts/Bench). This panel only keeps the
+    /// radar readout, the flame drag, hold-to-drip on the alembic, and serve/reset.
     ///
     /// Call Setup(brew, runtime) each time the brewing phase is entered.
     /// </summary>
@@ -28,13 +29,10 @@ namespace BGJ26.UI
         [SerializeField] private RectTransform _cursorKnob;
         [SerializeField] private EmotionKnob _emotionKnobPrefab;
 
-        [Header("Herbs")]
-        [SerializeField] private HerbJar _herbJarPrefab;
-        [SerializeField] private RectTransform _herbJarContainer;
+        [Header("World-space bench (mortar, pestle, alembic, herb jars)")]
+        [SerializeField] private BenchStation _bench;
 
-        [Header("Mortar -> alembic")]
-        [SerializeField] private SwirlGesture _mortar;
-        [SerializeField] private DragSource _spout;
+        [Header("Alembic drip input")]
         [SerializeField] private HoldGesture _alembic;
 
         [Header("Flame")]
@@ -43,7 +41,6 @@ namespace BGJ26.UI
         [Header("Readout labels")]
         [SerializeField] private Text _tempLabel;
         [SerializeField] private Text _flawLabel;
-        [SerializeField] private Text _mortarLabel;
         [SerializeField] private Text _alembicLabel;
 
         [Header("Serve / reset")]
@@ -60,21 +57,19 @@ namespace BGJ26.UI
         [SerializeField] private Button _debugMissButton;
 
         [Header("Tuning")]
-        [SerializeField] private float _grindDegreesFullTurn = 1080f;
-        [SerializeField] private float _degreesPerPixel      = 0.25f;
-        [SerializeField] private float _dripInterval         = 0.3f;
+        [SerializeField] private float _degreesPerPixel = 0.25f;
+        [SerializeField] private float _dripInterval     = 0.3f;
 
         private BrewController _brew;
         private DialogueRuntime _runtime;
 
         private readonly List<GameObject> _emotionKnobs = new List<GameObject>();
-        private readonly List<GameObject> _herbJars     = new List<GameObject>();
         private readonly List<GameObject> _debugButtons = new List<GameObject>();
 
         private float  _dripTimer;
         private Action _changedHandler;
         private bool   _wired;        // true once Awake has confirmed every core inspector reference
-        private bool   _contentWired; // true if herb jar / emotion knob prefabs are also wired
+        private bool   _contentWired; // true if the emotion knob prefab is also wired
         private bool   _debugWired;   // true only if the F1 debug row is also fully wired
 
         private void Awake()
@@ -91,8 +86,6 @@ namespace BGJ26.UI
                 _debugMissButton.onClick.AddListener(OnDebugMissClicked);
             }
 
-            _mortar.Swept += OnMortarSwept;
-            _spout.Dropped += OnSpoutDropped;
             _flame.Dragged += OnFlameDragged;
 
             _serveButton.onClick.AddListener(OnServeClicked);
@@ -121,7 +114,8 @@ namespace BGJ26.UI
 
         /// <summary>
         /// Wires this view to a BrewController and DialogueRuntime for the current brew
-        /// node. Rebuilds the data-driven pieces: herb jars, emotion knobs, debug buttons.
+        /// node. Rebuilds the data-driven pieces: the world herb jars, emotion knobs,
+        /// debug buttons.
         /// </summary>
         public void Setup(BrewController brew, DialogueRuntime runtime)
         {
@@ -136,16 +130,15 @@ namespace BGJ26.UI
             var config = brew.Config;
             var tuning = config.tuning;
 
-            if (_contentWired) RebuildHerbJars(config);
+            _bench.Setup(brew, config);
             if (_contentWired) RebuildEmotionKnobs(config, runtime.CurrentTargetEmotions, tuning);
             if (_debugWired) RebuildDebugButtons(config, runtime.CurrentTargetEmotions);
 
             _changedHandler = OnChanged;
             _brew.Changed += _changedHandler;
 
-            // The mortar and alembic keep whatever was in them across nodes; only the
-            // debug drop shortcut's concentration is reset per node.
-            _brew.CurrentGrind = tuning.grindMedium;
+            // The debug drop shortcut's concentration is reset per node.
+            _brew.CurrentGrind = tuning.grindWhole;
 
             OnChanged();
         }
@@ -154,21 +147,6 @@ namespace BGJ26.UI
         public void Hide() { if (_wired) _panelRoot.SetActive(false); }
 
         // ── Gesture handlers ──────────────────────────────────────────────────
-
-        private void OnMortarSwept(float deg)
-        {
-            if (_brew == null) return;
-            // Grinding works in either direction — what matters is how much the pestle
-            // has travelled, not which way round it went.
-            _brew.GrindMortar(Mathf.Abs(deg) / _grindDegreesFullTurn);
-        }
-
-        private void OnSpoutDropped(string payload, GameObject target)
-        {
-            if (_brew == null || target == null) return;
-            if (target == _alembic.gameObject || target.transform.IsChildOf(_alembic.transform))
-                _brew.PourIntoAlembic();
-        }
 
         private void OnFlameDragged(Vector2 delta)
         {
@@ -196,31 +174,6 @@ namespace BGJ26.UI
         }
 
         // ── Data-driven rebuilds ──────────────────────────────────────────────
-
-        private void RebuildHerbJars(BrewConfig config)
-        {
-            ClearSpawned(_herbJars);
-            foreach (var herb in config.herbs)
-            {
-                var jar = Instantiate(_herbJarPrefab, _herbJarContainer);
-                jar.Bind(herb.id, herb.displayName, ParseHex(herb.colorHex));
-
-                if (jar.Source == null)
-                {
-                    Debug.LogWarning($"[BrewView] HerbJar prefab for '{herb.id}' has no DragSource wired — it cannot be dragged into the mortar.");
-                    _herbJars.Add(jar.gameObject);
-                    continue;
-                }
-
-                jar.Source.Dropped += (payload, target) =>
-                {
-                    if (_brew == null || target == null) return;
-                    if (target == _mortar.gameObject || target.transform.IsChildOf(_mortar.transform))
-                        _brew.LoadMortar(payload);
-                };
-                _herbJars.Add(jar.gameObject);
-            }
-        }
 
         private void RebuildEmotionKnobs(BrewConfig config, string[] targets, BrewTuning tuning)
         {
@@ -306,12 +259,9 @@ namespace BGJ26.UI
                 BrewFlaw.Crystallized => "Kristalleşme",
                 _                     => string.Empty
             };
-            _mortarLabel.text = bench.MortarLoaded
-                ? $"Havan: {HerbName(bench.MortarHerbId)} · {bench.MortarGrind:F2}x"
-                : "Havan boş — bitki sürükle";
             _alembicLabel.text = bench.AlembicLoaded
-                ? $"İmbik: {HerbName(bench.AlembicHerbId)} · {bench.AlembicGrind:F2}x"
-                : "İmbik boş — havanı dök";
+                ? $"İmbik: {bench.Count} tane"
+                : "İmbik boş — bitki dök";
         }
 
         private void UpdateCursorKnob()
@@ -323,13 +273,6 @@ namespace BGJ26.UI
             float size = sim.CursorRadius * 2f * px;
             _cursorKnob.sizeDelta        = new Vector2(size, size);
             _cursorKnob.anchoredPosition = sim.Position * px;
-        }
-
-        /// <summary>Display name for a herb id, falling back to the raw id.</summary>
-        private string HerbName(string herbId)
-        {
-            var herb = _brew?.Config?.Herb(herbId);
-            return herb != null ? herb.displayName : herbId;
         }
 
         private static Color ParseHex(string hex)
@@ -349,13 +292,11 @@ namespace BGJ26.UI
             Need(_panelRoot, nameof(_panelRoot));
             Need(_radar, nameof(_radar));
             Need(_cursorKnob, nameof(_cursorKnob));
-            Need(_mortar, nameof(_mortar));
-            Need(_spout, nameof(_spout));
+            Need(_bench, nameof(_bench));
             Need(_alembic, nameof(_alembic));
             Need(_flame, nameof(_flame));
             Need(_tempLabel, nameof(_tempLabel));
             Need(_flawLabel, nameof(_flawLabel));
-            Need(_mortarLabel, nameof(_mortarLabel));
             Need(_alembicLabel, nameof(_alembicLabel));
             Need(_serveButton, nameof(_serveButton));
             Need(_resetButton, nameof(_resetButton));
@@ -367,22 +308,20 @@ namespace BGJ26.UI
         }
 
         /// <summary>
-        /// Herb jars and emotion knobs need their prefabs before Setup can spawn them.
-        /// Optional like the debug row: a panel without them still brews, it just starts
-        /// with an empty bench and an unmarked radar until the prefabs are wired in.
+        /// Emotion knobs need their prefab before Setup can spawn them. Optional like the
+        /// debug row: a panel without it still brews, it just starts with an unmarked radar
+        /// until the prefab is wired in.
         /// </summary>
         private bool ValidateContentReferences()
         {
             var missing = new List<string>();
             void Need(UnityEngine.Object o, string name) { if (o == null) missing.Add(name); }
 
-            Need(_herbJarPrefab, nameof(_herbJarPrefab));
-            Need(_herbJarContainer, nameof(_herbJarContainer));
             Need(_emotionKnobPrefab, nameof(_emotionKnobPrefab));
 
             if (missing.Count == 0) return true;
 
-            Debug.LogWarning($"[BrewView] Herb jars / emotion knobs left out, missing: {string.Join(", ", missing)}");
+            Debug.LogWarning($"[BrewView] Emotion knob prefab left out, missing: {string.Join(", ", missing)}");
             return false;
         }
 

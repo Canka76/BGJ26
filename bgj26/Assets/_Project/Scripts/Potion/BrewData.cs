@@ -34,9 +34,8 @@ namespace BGJ26.Potion
     {
         public float mapRadius;
         public float dropStep;
-        public float grindFine;
-        public float grindMedium;
-        public float grindPowder;
+        public float grindWhole;
+        public float grindGround;
         public float baseRadius;
         public float minRadius;
         public float maxRadius;
