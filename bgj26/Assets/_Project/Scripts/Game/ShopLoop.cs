@@ -151,8 +151,14 @@ namespace BGJ26.Game
 
         private void OnAdvance()
         {
+            if (_runtime.Finished) { OnContinueFromEnd(); return; }
             _runtime.Advance();
             AfterDialogueStep();
+        }
+
+        private void OnContinueFromEnd()
+        {
+            SetPhase(ShopPhase.ChapterEnd);
         }
 
         private void OnChoose(int visibleIndex)
@@ -167,11 +173,6 @@ namespace BGJ26.Game
             {
                 SetPhase(ShopPhase.Brewing);
             }
-            else if (_runtime.Finished)
-            {
-                _dialogueView.Render(_runtime);
-                SetPhase(ShopPhase.ChapterEnd);
-            }
             else
             {
                 _dialogueView.Render(_runtime);
@@ -183,9 +184,16 @@ namespace BGJ26.Game
             _runtime.SubmitPotion(result);
 
             if (_runtime.Finished)
-                SetPhase(ShopPhase.ChapterEnd);
+            {
+                _dialogueView.Show();
+                _dialogueView.Render(_runtime);
+                SetPhase(ShopPhase.Dialogue);   // end node renders here; player's continue tap -> OnContinueFromEnd -> ChapterEnd.
+                                                 // (Brewing->ChapterEnd stays a valid transition in SetPhase but is no longer reached from this path.)
+            }
             else
+            {
                 SetPhase(ShopPhase.Dialogue);
+            }
         }
     }
 }

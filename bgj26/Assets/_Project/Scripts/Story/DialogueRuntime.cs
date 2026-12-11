@@ -35,7 +35,8 @@ namespace BGJ26.Story
         public Outcome FinalOutcome => Current != null ? Current.outcomeEnum : Outcome.Neutral;
 
         /// <summary>True when the UI should show a plain continue button.</summary>
-        public bool CanAdvance => Current != null && Current.kindEnum == NodeKind.Line;
+        public bool CanAdvance => Current != null &&
+            (Current.kindEnum == NodeKind.Line || Current.kindEnum == NodeKind.End);
 
         /// <summary>The emotion ids the active brew node targets; empty outside a brew node.</summary>
         public string[] CurrentTargetEmotions => Current?.targetEmotions ?? Array.Empty<string>();
