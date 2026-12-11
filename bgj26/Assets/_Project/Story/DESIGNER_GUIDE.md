@@ -63,8 +63,11 @@ Başlık: Olmaz böyle şey #sprite:asker_kizgin #anim:geri_cekil
 ```
 
 **Dikkat:** sprite ve animasyon adını yanlış yazarsan (sayfada olmayan bir isim,
-listede olmayan bir hareket) import **hata verir ve hiçbir dosya yazmaz** — oyunda
-sessizce boş kalmaz, hatayı `Logs/story-import.txt`'de görürsün.
+listede olmayan bir hareket) import **durmaz ve dosyayı yine de yazar** — hatayı
+importun ardından otomatik çalışan `Tools/BGJ26/Validate Story` yakalar, konsolda
+ve `Logs/story-validation.txt`'de görürsün (import'un kendi hataları — eksik
+`#iksir:<id>`, karışık etiketli/etiketsiz çıkış gibi — ayrı bir kategoridir ve
+gerçekten dosya yazılmasını engeller; sprite/anim bu kategoride değil).
 
 ## 4. İksir teslimi
 
@@ -116,7 +119,7 @@ Müşteri 2, bir seçenek bağlantısı → etiket: Duydum ki komşunu kızdırm
 | Bir elementte hem etiketli hem etiketsiz çıkış karışık | import hatası |
 | `#end:` etiketi unutulmuş son | `neutral` + uyarı, import durmaz |
 | `#iksir:` çıkışında etiket yok | import hatası |
-| `#sprite:`/`#anim:` sayfada/listede olmayan bir ad | import hatası |
+| `#sprite:`/`#anim:` sayfada/listede olmayan bir ad | import durmaz, `Validate Story` hatası (`Logs/story-validation.txt`) |
 | `#if:x` yazılmış ama `x` hiçbir yerde `#flag:x` ile set edilmiyor | uyarı (muhtemel yazım hatası) |
 
 Her import'tan sonra `Tools/BGJ26/Validate Story` çalıştırıp `Logs/story-
