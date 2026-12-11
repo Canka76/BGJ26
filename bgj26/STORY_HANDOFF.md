@@ -64,11 +64,29 @@ apply to future Arcweave exports from this designer, worth checking every time):
 Patched export saved at `Downloads/customer_02_burokrat_patched.json` for reference —
 not committed to the repo (it's a local Downloads file, not a repo artifact).
 
-**Important: this chapter is currently pure dialogue (`line`/`choice`/`end` nodes
-only) — no `#iksir`/`#brew` node exists anywhere in it.** The "herb combo" choices
-("Kızılkök + İnci çiçeği" etc.) are plain text-choice buttons right now, not routed
-through the real brewing minigame. See "What is NOT yet done" below — this is a known,
-intentional gap pending a designer decision, not a bug.
+**Update (commit `ae081d7`, hand-edited, NOT re-imported from Arcweave):** the
+"Bana öyle bir karışım yap ki..." element was converted from a plain 4-way text
+choice into a real `kind: brew` → `kind: verdict` pair — `targetEmotions:
+["kibir","korku","cesaret"]`, routes `kibir → burokrat_773bfc88`, `korku →
+burokrat_5ab3ae9f`, `cesaret → burokrat_0de3e2c2`, catch-all `"*" →
+burokrat_2aabd29a` (the old "İki alakasız şey" wrong-combo line, now genuinely
+used as the miss-reaction target instead of being dead/redundant). This chapter
+now exercises the real brewing minigame.
+
+**⚠️ This edit was made directly in the committed `.json`, not in the source
+Arcweave board.** The Arcweave project still has the original request element as
+plain text with 4 labelled connections — no `#iksir`/`#brew` title tag, no
+`#iksir:<id>` connection labels. **The next `Tools/BGJ26/Import Arcweave
+Export…` run against a board with `customId: customer_02_burokrat` will
+silently overwrite this file back to the plain-choice version**, discarding the
+brew/verdict structure. To make this durable, the designer needs to add the
+same tags in Arcweave itself (title: `#iksir` or `#brew` on the request
+element; connection labels: `#iksir:kibir`, `#iksir:korku`, `#iksir:cesaret`
+on three of the four, delete or ignore the fourth — the catch-all is automatic)
+before the next re-export/import. Which physical herb combination (Kızıl Kök /
+İnci Çiçeği / Fısıltı Otu / Siyah Gala) actually produces each of these three
+emotions is **not** defined anywhere yet — that's pure brewing-math/physical
+play, independent of this verdict wiring.
 
 ### 4. Demo/fixture chapter isolated from gameplay
 `main_board.json` (the original canonical demo chapter, hardcoded against by
@@ -100,19 +118,30 @@ expected geometry (axis-only herb vectors vs. diagonal target position), not a g
 combining two complementary-direction herbs (or the F1 teleport shortcut) is required to
 reach them.
 
+### 6. Real herb names (commits `3728fd0`, `2d0e521`)
+`_brewing.json`'s 4 herbs now have real display names/colors from the designer's
+reference sheet: **Kızıl Kök** (red, `ejderha_nefesi`), **İnci Çiçeği** (cyan,
+`aglayan_sogut`), **Fısıltı Otu** (orange, `altin_defne`), **Siyah Gala** (purple,
+`gece_golgesi`). Internal `id`/`dirX`/`dirY` deliberately left unchanged (ids are
+hardcoded as string literals throughout `StorySmokeTest.cs`; dir vectors drive
+existing brewing math) — this was a `displayName`/`colorHex`-only rename.
+`WorldHerbJar`/`BenchStation`/`BrewView`'s F1 debug panel all read from config
+already, so no further component wiring was needed — except `WorldHerbJar`'s
+GameObject naming (`"WorldHerbJar_" + herbId` → now `+ displayName`), which was
+still using the old internal id and confusing the Hierarchy view. Full
+positive/negative effect descriptions for each herb are documented in
+`DESIGNER_GUIDE.md` §4a.
+
 ---
 
 ## What is NOT yet done
-1. **Emotion mapping decision for `customer_02_burokrat`'s 3 success branches** — which
-   of `ofke`/`keder`/`kibir`/`korku`/`sucluluk`/`cesaret` each branch should represent,
-   so the element can get a real `#iksir`/`#iksir:<id>` structure instead of plain-text
-   choices. User explicitly deferred this ("daha sonra yapılacak bir şey olarak not
-   al"). The branch currently works fine as pure dialogue; this is only needed if the
-   chapter should route through the physical brewing minigame.
-2. The "İki alakasız şey" (wrong-combo, `#end:bad`) element in that chapter is
-   redundant once/if the brew conversion above happens — an unmatched `#iksir` result
-   auto-falls to `_defaults.json`'s generic wrong-potion text; user hasn't decided
-   whether to drop it or keep it as an Arcweave-only note.
+1. **~~Emotion mapping decision~~ — resolved (commit `ae081d7`)**: the three
+   success branches now map to `kibir`/`korku`/`cesaret` via a real `verdict`
+   node (see section 3 above). Still genuinely open: **which physical herb
+   combination produces each emotion** (not addressed by this commit), and
+   **making the Arcweave source match** so a re-import doesn't erase it.
+2. ~~"İki alakasız şey" redundant~~ — no longer true: it's now the catch-all
+   (`"*"`) route's target, actively used as the miss-reaction line.
 3. `CharacterStage._renderer` is unassigned in `Shop.unity` — no sprite atlas/character
    art exists yet. Sprite/anim tags are fully wired end-to-end in code but invisible
    until art is added.

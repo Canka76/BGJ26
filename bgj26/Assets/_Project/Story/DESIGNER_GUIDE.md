@@ -107,10 +107,16 @@ bahsederken Türkçe adlarını kullan.
 | **Siyah Gala** | mor | Stresi, korkuyu ve fiziksel ağrıyı tamamen sıfırlar. | Kısa süreli hafıza kaybı ve aşırı duygusal donukluk (robotlaşma) yaratır. (Surat donuk ve hissiz olur.) |
 | **Fısıltı Otu** | turuncu | Duyuları ve algıyı insanüstü seviyeye çıkarır. | Olmayan şeyleri gösterir, paranoyayı ve halüsinasyonları tetikler. (Gözler sağa sola kayar/şaşılaşır, etrafta hayalet partiküller belirir.) |
 
-**Not:** bu dört bitkinin hangi `#iksir:<id>` duygu kimliğine (`ofke`/`keder`/`kibir`/
-`korku`/`sucluluk`/`cesaret`) karşılık geleceği henüz kararlaştırılmadı — şu an
-sadece görsel/isim düzeyinde eşleşiyorlar, demleme minigame'inin matematiksel
-hedefleriyle (duygu daireleri) resmi bir bağlantıları yok.
+**Not:** `customer_02_burokrat`'taki "Bana öyle bir karışım yap ki..." isteği artık
+gerçek bir `#iksir` node'u — hedef duyguları `kibir`/`korku`/`cesaret`. Ama **hangi
+bitki kombinasyonunun fiziksel olarak hangi duyguyu ürettiği hâlâ tanımlanmadı** —
+bu, demleme minigame'inin matematiğine (ot vektörleri + duygu daireleri) bağlı, bir
+metin etiketiyle deklare edilen bir şey değil. Bu dönüşüm şu an **yalnızca JSON
+dosyasında elle yapıldı, Arcweave kaynağında yok** — kaynak board'da bu element hâlâ
+düz 4 seçenekli bir diyalog. Bir sonraki `Tools/BGJ26/Import Arcweave Export…` bu
+elle yapılan değişikliği sessizce ezer; kalıcı olması için Arcweave'de de aynı
+etiketler eklenmeli (başlığa `#iksir`, üç bağlantıya `#iksir:kibir` /
+`#iksir:korku` / `#iksir:cesaret`, dördüncüsü silinebilir — catch-all otomatik).
 
 ## 5. Flag'ler: müşteriler birbirini hatırlasın
 
