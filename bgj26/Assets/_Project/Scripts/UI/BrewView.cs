@@ -73,10 +73,12 @@ namespace BGJ26.UI
 
         private float  _dripTimer;
         private Action _changedHandler;
+        private bool   _wired; // true once Awake has confirmed every inspector reference
 
         private void Awake()
         {
-            if (!ValidateReferences()) { enabled = false; return; }
+            _wired = ValidateReferences();
+            if (!_wired) { enabled = false; return; }
 
             _stirGesture.enabled = false; // debug-only; switched on with the debug row
             _debugRow.SetActive(false);
@@ -116,6 +118,8 @@ namespace BGJ26.UI
         /// </summary>
         public void Setup(BrewController brew, DialogueRuntime runtime)
         {
+            if (!_wired) return; // misconfigured prefab/scene object; already reported in Awake
+
             if (_brew != null && _changedHandler != null)
                 _brew.Changed -= _changedHandler;
 
@@ -139,8 +143,8 @@ namespace BGJ26.UI
             OnChanged();
         }
 
-        public void Show() => _panelRoot.SetActive(true);
-        public void Hide() => _panelRoot.SetActive(false);
+        public void Show() { if (_wired) _panelRoot.SetActive(true); }
+        public void Hide() { if (_wired) _panelRoot.SetActive(false); }
 
         // ── Gesture handlers ──────────────────────────────────────────────────
 
