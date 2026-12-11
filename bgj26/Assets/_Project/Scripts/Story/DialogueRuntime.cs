@@ -97,17 +97,16 @@ namespace BGJ26.Story
             Enter(target);
         }
 
-        /// <summary>First route whose emotion matches (or is the catch-all '*') and whose minCloseness is met.</summary>
+        /// <summary>First route whose emotion matches (or is the catch-all '*').</summary>
         private static VerdictRoute PickRoute(StoryNode verdict, BrewResult result)
         {
             for (int i = 0; i < verdict.routes.Length; i++)
             {
                 var route = verdict.routes[i];
-                bool emotionOk = route.emotionId == "*" ||
-                                 string.Equals(route.emotionId, result.EmotionId, StringComparison.Ordinal);
-                if (emotionOk && result.Closeness >= route.minCloseness) return route;
+                if (route.emotionId == "*" ||
+                    string.Equals(route.emotionId, result.EmotionId, StringComparison.Ordinal))
+                    return route;
             }
-
             return null;
         }
 
