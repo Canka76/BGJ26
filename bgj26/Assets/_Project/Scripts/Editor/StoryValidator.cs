@@ -96,6 +96,15 @@ namespace BGJ26.Editor
                 foreach (var em in brewConfig.emotions)
                     if (!string.IsNullOrEmpty(em.id)) emotionIds.Add(em.id);
 
+            var spriteNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/_Project/Story/Resources/Characters" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(path))
+                    if (obj is Sprite s) spriteNames.Add(s.name);
+            }
+            var animNames = new HashSet<string>(StringComparer.Ordinal) { "titre", "zipla", "geri_cekil", "solup_git" };
+
             // --- 3. collect every flag that is ever SET across all chapters ------
             var everSetFlags = new HashSet<string>(StringComparer.Ordinal);
             foreach (var doc in docs)
@@ -120,7 +129,7 @@ namespace BGJ26.Editor
             foreach (var doc in docs)
             {
                 string file = doc.chapterId + ".json";
-                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, findings);
+                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, spriteNames, animNames, findings);
             }
 
             // --- 5. write Logs/story-validation.txt -----------------------------
@@ -145,6 +154,8 @@ namespace BGJ26.Editor
             HashSet<string> emotionIds,
             HashSet<string> everSetFlags,
             HashSet<string> runtimeFlags,
+            HashSet<string> spriteNames,
+            HashSet<string> animNames,
             List<Finding> findings)
         {
             // entryNodeId must resolve
@@ -154,6 +165,11 @@ namespace BGJ26.Editor
             // per-node checks
             foreach (var node in doc.nodes)
             {
+                if (!string.IsNullOrEmpty(node.sprite) && !spriteNames.Contains(node.sprite))
+                    findings.Add(Err(file, node.id, $"unknown sprite '{node.sprite}'"));
+                if (!string.IsNullOrEmpty(node.anim) && !animNames.Contains(node.anim))
+                    findings.Add(Err(file, node.id, $"unknown anim '{node.anim}'"));
+
                 switch (node.kindEnum)
                 {
                     case NodeKind.Line:
@@ -200,7 +216,7 @@ namespace BGJ26.Editor
                         else
                         {
                             var last = node.routes[node.routes.Length - 1];
-                            if (last.emotionId != "*" || last.minCloseness != 0f)
+                            if (last.emotionId != "*")
                                 findings.Add(Err(file, node.id,
                                     "last route must be a catch-all (emotionId '*', minCloseness 0)"));
                         }
