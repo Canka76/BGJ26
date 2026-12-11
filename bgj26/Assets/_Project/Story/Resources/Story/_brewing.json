@@ -11,10 +11,10 @@
     { "id": "wisdom_elixir", "displayName": "Bilgelik (geçici)", "x": -0.45, "y": -0.45, "radius": 0.22 }
   ],
   "herbs": [
-    { "id": "ejderha_nefesi", "displayName": "Ejderha Nefesi", "dirX":  0, "dirY":  1, "colorHex": "#D9452F" },
-    { "id": "aglayan_sogut",  "displayName": "Ağlayan Söğüt",  "dirX":  0, "dirY": -1, "colorHex": "#3C6FD9" },
-    { "id": "altin_defne",    "displayName": "Altın Defne",    "dirX":  1, "dirY":  0, "colorHex": "#D9B32F" },
-    { "id": "gece_golgesi",   "displayName": "Gece Gölgesi",   "dirX": -1, "dirY":  0, "colorHex": "#7A3CD9" }
+    { "id": "ejderha_nefesi", "displayName": "Kızıl Kök",    "dirX":  0, "dirY":  1, "colorHex": "#D43B3B" },
+    { "id": "aglayan_sogut",  "displayName": "İnci Çiçeği",  "dirX":  0, "dirY": -1, "colorHex": "#2DD4CF" },
+    { "id": "altin_defne",    "displayName": "Fısıltı Otu",  "dirX":  1, "dirY":  0, "colorHex": "#E0A52D" },
+    { "id": "gece_golgesi",   "displayName": "Siyah Gala",   "dirX": -1, "dirY":  0, "colorHex": "#9B4FE0" }
   ],
   "tuning": {
     "mapRadius": 1.2,

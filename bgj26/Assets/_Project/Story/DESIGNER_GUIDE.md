@@ -92,6 +92,26 @@ olarak `_defaults.json`'daki genel "yanlış iksir" repliğine düşer — ayrı
 **Etiketi olmayan `#iksir` çıkışı import hatasıdır** — her dalın hangi iksire ait
 olduğunu mutlaka yaz.
 
+### 4a. Temel bitkiler (demleme minigame'inde kullanılan 4 ot)
+
+Bunlar `_brewing.json`'daki gerçek bitkilerdir (`herbs[]`) — oyuncu tezgahtaki
+kavanozlardan bunları alıp havanda/imbikte demliyor. Dahili `id`'leri (kod içinde,
+hâlâ eski placeholder isimler — `ejderha_nefesi` vb.) oyuncuya hiç gösterilmez;
+gösterilen isim/renk aşağıdaki tablodaki gibidir. Hikâye metninde bu bitkilerden
+bahsederken Türkçe adlarını kullan.
+
+| Ad | Renk | Olumlu etki | Olumsuz etki |
+|---|---|---|---|
+| **Kızıl Kök** | kırmızı | Aşırı enerji ve jilet gibi zihin açıklığı verir. | Sosyal filtreyi kapatır; kişi aklından geçen her şeyi patır patır söyler. (Göz bebekleri büyür, ağız açık/sürekli konuşur, yanaklar kızarır.) |
+| **İnci Çiçeği** | camgöbeği | Cilt lekelerini ve fiziksel kusurları anında siler. | Vücutta neon parlama ve his kaybı yaratır. |
+| **Siyah Gala** | mor | Stresi, korkuyu ve fiziksel ağrıyı tamamen sıfırlar. | Kısa süreli hafıza kaybı ve aşırı duygusal donukluk (robotlaşma) yaratır. (Surat donuk ve hissiz olur.) |
+| **Fısıltı Otu** | turuncu | Duyuları ve algıyı insanüstü seviyeye çıkarır. | Olmayan şeyleri gösterir, paranoyayı ve halüsinasyonları tetikler. (Gözler sağa sola kayar/şaşılaşır, etrafta hayalet partiküller belirir.) |
+
+**Not:** bu dört bitkinin hangi `#iksir:<id>` duygu kimliğine (`ofke`/`keder`/`kibir`/
+`korku`/`sucluluk`/`cesaret`) karşılık geleceği henüz kararlaştırılmadı — şu an
+sadece görsel/isim düzeyinde eşleşiyorlar, demleme minigame'inin matematiksel
+hedefleriyle (duygu daireleri) resmi bir bağlantıları yok.
+
 ## 5. Flag'ler: müşteriler birbirini hatırlasın
 
 - Bir elemente `#flag:asker_kizdi` yazarsan, oyuncu o node'a vardığında bu flag
