@@ -1620,6 +1620,7 @@ MonoBehaviour:
   _panelRoot: {fileID: 1791746516}
   _radar: {fileID: 1365638566}
   _cursorKnob: {fileID: 1679127987}
+  _cursorCenterTarget: {fileID: 0}
   _emotionKnobPrefab: {fileID: 253789424}
   _bench: {fileID: 1403411241}
   _alembic: {fileID: 1176765752}
@@ -3537,6 +3538,8 @@ MonoBehaviour:
   - {fileID: 239604067}
   - {fileID: 1119487184}
   _alembic: {fileID: 324748594}
+  _faucet: {fileID: 0}
+  _bottle: {fileID: 0}
 --- !u!4 &1403411242
 Transform:
   m_ObjectHideFlags: 0
@@ -4871,8 +4874,8 @@ SceneRoots:
   - {fileID: 1001000584}
   - {fileID: 1403411242}
   - {fileID: 434922467}
-  - {fileID: 485760488}
   - {fileID: 324748597}
+  - {fileID: 485760488}
   - {fileID: 1987788723}
   - {fileID: 1556704047}
   - {fileID: 239604070}

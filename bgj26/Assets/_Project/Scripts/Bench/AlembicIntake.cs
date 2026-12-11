@@ -18,6 +18,8 @@ namespace BGJ26.Bench
         private BrewConfig _config;
         private int _lastCount = -1;
 
+        public Color CurrentColor => _liquidSprite != null ? _liquidSprite.color : _emptyColor;
+
         public void Bind(BrewController brew, BrewConfig config = null)
         {
             _brew = brew;

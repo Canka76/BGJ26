@@ -12,6 +12,8 @@ namespace BGJ26.Bench
     {
         [SerializeField] private WorldHerbJar[] _jars;
         [SerializeField] private AlembicIntake _alembic;
+        [SerializeField] private AlembicFaucet _faucet;
+        [SerializeField] private PotionBottleIntake _bottle;
 
         public BrewController Brew { get; private set; }
 
@@ -21,6 +23,8 @@ namespace BGJ26.Bench
             Brew = brew;
 
             if (_alembic != null) _alembic.Bind(brew, config);
+            if (_faucet != null) _faucet.Bind(brew, _alembic);
+            if (_bottle != null) _bottle.Bind(brew);
 
             if (_jars == null) return;
 
