@@ -315,8 +315,8 @@ namespace BGJ26.Editor
                 if (info.IsBrew)
                 {
                     EmitBrewNodes(nodeId, speaker, text, nodeSetFlags, outputConns,
-                        elements, components, connections, nodeIdByElement,
-                        defaults, file, nodes, findings, allEmotionIdsUsed, info);
+                        nodeIdByElement, defaults, file, nodes, findings,
+                        allEmotionIdsUsed, info);
                     continue;
                 }
 
@@ -436,9 +436,6 @@ namespace BGJ26.Editor
             string text,
             List<string> setFlags,
             List<Dictionary<string, object>> outputConns,
-            Dictionary<string, object> elements,
-            Dictionary<string, object> components,
-            Dictionary<string, object> allConnections,
             Dictionary<string, string> nodeIdByElement,
             StoryDefaults defaults,
             string file,
