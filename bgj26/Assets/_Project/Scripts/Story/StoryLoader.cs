@@ -135,6 +135,8 @@ namespace BGJ26.Story
                 node.speaker        ??= string.Empty;
                 node.text           ??= string.Empty;
                 node.nextId         ??= string.Empty;
+                node.sprite         ??= string.Empty;
+                node.anim           ??= string.Empty;
                 node.setFlags        = Arr(node.setFlags);
                 node.targetEmotions  = Arr(node.targetEmotions);
                 node.choices        ??= Array.Empty<StoryChoice>();
@@ -162,7 +164,6 @@ namespace BGJ26.Story
                         throw new StoryFormatException(source, node.id, $"route {r} is null");
                     route.emotionId  ??= string.Empty;
                     route.nextId     ??= string.Empty;
-                    route.minCloseness = Mathf.Clamp01(route.minCloseness);
                 }
 
                 doc.index[node.id] = node;

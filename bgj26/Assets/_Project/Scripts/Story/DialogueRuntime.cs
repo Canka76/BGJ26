@@ -35,7 +35,8 @@ namespace BGJ26.Story
         public Outcome FinalOutcome => Current != null ? Current.outcomeEnum : Outcome.Neutral;
 
         /// <summary>True when the UI should show a plain continue button.</summary>
-        public bool CanAdvance => Current != null && Current.kindEnum == NodeKind.Line;
+        public bool CanAdvance => Current != null &&
+            (Current.kindEnum == NodeKind.Line || Current.kindEnum == NodeKind.End);
 
         /// <summary>The emotion ids the active brew node targets; empty outside a brew node.</summary>
         public string[] CurrentTargetEmotions => Current?.targetEmotions ?? Array.Empty<string>();
@@ -97,17 +98,16 @@ namespace BGJ26.Story
             Enter(target);
         }
 
-        /// <summary>First route whose emotion matches (or is the catch-all '*') and whose minCloseness is met.</summary>
+        /// <summary>First route whose emotion matches (or is the catch-all '*').</summary>
         private static VerdictRoute PickRoute(StoryNode verdict, BrewResult result)
         {
             for (int i = 0; i < verdict.routes.Length; i++)
             {
                 var route = verdict.routes[i];
-                bool emotionOk = route.emotionId == "*" ||
-                                 string.Equals(route.emotionId, result.EmotionId, StringComparison.Ordinal);
-                if (emotionOk && result.Closeness >= route.minCloseness) return route;
+                if (route.emotionId == "*" ||
+                    string.Equals(route.emotionId, result.EmotionId, StringComparison.Ordinal))
+                    return route;
             }
-
             return null;
         }
 

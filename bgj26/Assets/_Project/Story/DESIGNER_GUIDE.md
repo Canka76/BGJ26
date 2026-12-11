@@ -5,17 +5,6 @@ başlıklara ve bağlantı etiketlerine `#` ile yazılan kısa komutlarla kontro
 Import ettiğinde (`Tools/BGJ26/Import Arcweave Export…`) bu etiketler okunur, JSON'a
 çevrilir ve ekrandaki metinden silinir — oyuncu hiçbirini görmez.
 
-> **Not:** `#sprite:`, `#anim:` ve `#iksir:<id>` etiketleri, bu rehberin yazıldığı
-> tasarımın (`docs/superpowers/specs/2026-12-11-musteri-tepkileri-design.md`) parçasıdır
-> ve importer'a henüz işlenmedi. Onaylanıp uygulanana kadar bu üçü çalışmaz; geri kalan
-> her şey (flag'ler, `#end:`, `#if:`, vb.) şu anda çalışan sistemdir.
->
-> **Ayrıca:** bugünkü kodda bir `end` node'una varıldığında (iksir sonrası ya da düz
-> diyalogla) ekranda hiçbir buton çıkmıyor ve bir sonraki bölüm senkron olarak hemen
-> başlıyor — yani son replik/sprite/anim **hiç görünmeden** geçiliyor. Bu da aynı
-> tasarımın parçası olarak düzeltilecek; düzeltilene kadar yazdığın tüm `end` node'ları
-> (dolayısıyla "yanlış iksir" repliği dahil) test ederken görünmeyebilir.
-
 ---
 
 ## 1. Bir bölüm/müşteri nasıl başlar
@@ -74,8 +63,11 @@ Başlık: Olmaz böyle şey #sprite:asker_kizgin #anim:geri_cekil
 ```
 
 **Dikkat:** sprite ve animasyon adını yanlış yazarsan (sayfada olmayan bir isim,
-listede olmayan bir hareket) import **hata verir ve hiçbir dosya yazmaz** — oyunda
-sessizce boş kalmaz, hatayı `Logs/story-import.txt`'de görürsün.
+listede olmayan bir hareket) import **durmaz ve dosyayı yine de yazar** — hatayı
+importun ardından otomatik çalışan `Tools/BGJ26/Validate Story` yakalar, konsolda
+ve `Logs/story-validation.txt`'de görürsün (import'un kendi hataları — eksik
+`#iksir:<id>`, karışık etiketli/etiketsiz çıkış gibi — ayrı bir kategoridir ve
+gerçekten dosya yazılmasını engeller; sprite/anim bu kategoride değil).
 
 ## 4. İksir teslimi
 
@@ -95,8 +87,7 @@ demlendi" diye bir ayrım yok.
 
 `#iksir` elementinden hiçbir dala uymayan bir sonuç (yanlış iksir verilirse) otomatik
 olarak `_defaults.json`'daki genel "yanlış iksir" repliğine düşer — ayrıca bir dal
-çizmene gerek yok. (Bu repliğin oyuncuya **görünmesi**, yukarıdaki not'taki `end`
-node düzeltmesine bağlı — bugün kodda oynatılsa bile ekranda durmuyor.)
+çizmene gerek yok.
 
 **Etiketi olmayan `#iksir` çıkışı import hatasıdır** — her dalın hangi iksire ait
 olduğunu mutlaka yaz.
@@ -128,7 +119,7 @@ Müşteri 2, bir seçenek bağlantısı → etiket: Duydum ki komşunu kızdırm
 | Bir elementte hem etiketli hem etiketsiz çıkış karışık | import hatası |
 | `#end:` etiketi unutulmuş son | `neutral` + uyarı, import durmaz |
 | `#iksir:` çıkışında etiket yok | import hatası |
-| `#sprite:`/`#anim:` sayfada/listede olmayan bir ad | import hatası |
+| `#sprite:`/`#anim:` sayfada/listede olmayan bir ad | import durmaz, `Validate Story` hatası (`Logs/story-validation.txt`) |
 | `#if:x` yazılmış ama `x` hiçbir yerde `#flag:x` ile set edilmiyor | uyarı (muhtemel yazım hatası) |
 
 Her import'tan sonra `Tools/BGJ26/Validate Story` çalıştırıp `Logs/story-
@@ -141,9 +132,7 @@ uyarılar orada çıkar.
 2. Girişi olmayan tek elementi yaz, `#order:N` ekle.
 3. Diyaloğu kur: replikler, seçenekler, gerekiyorsa `#sprite:`/`#anim:`.
 4. `#iksir` elementini ekle, her çıkışına `#iksir:<id>` ile bir duygu bağla.
-5. Her dalın sonuna `#end:good|neutral|bad`, istersen son sprite/anim. (Oyuncunun bu
-   son repliği görebilmesi, yukarıdaki `end`-node düzeltmesi uygulanana kadar garanti
-   değil — bkz. dosya başındaki not.)
+5. Her dalın sonuna `#end:good|neutral|bad`, istersen son sprite/anim.
 6. Önceki müşterilerle bağ kuracaksa `#flag:`/`#if:`/`#ifnot:` ekle.
 7. `Tools/BGJ26/Import Arcweave Export…` → hatasız bitene kadar düzelt.
 8. `Tools/BGJ26/Validate Story` ile uyarıları gözden geçir.
