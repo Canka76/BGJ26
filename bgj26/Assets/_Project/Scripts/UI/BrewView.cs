@@ -73,15 +73,21 @@ namespace BGJ26.UI
 
         private float  _dripTimer;
         private Action _changedHandler;
-        private bool   _wired; // true once Awake has confirmed every inspector reference
+        private bool   _wired;      // true once Awake has confirmed every core inspector reference
+        private bool   _debugWired; // true only if the F1 debug row is also fully wired
 
         private void Awake()
         {
-            _wired = ValidateReferences();
+            _wired = ValidateCoreReferences();
             if (!_wired) { enabled = false; return; }
 
-            _stirGesture.enabled = false; // debug-only; switched on with the debug row
-            _debugRow.SetActive(false);
+            _debugWired = ValidateDebugReferences();
+            if (_debugWired)
+            {
+                _stirGesture.enabled = false; // debug-only; switched on with the debug row
+                _debugRow.SetActive(false);
+                _debugMissButton.onClick.AddListener(OnDebugMissClicked);
+            }
 
             _mortar.Swept += OnMortarSwept;
             _spout.Dropped += OnSpoutDropped;
@@ -89,12 +95,11 @@ namespace BGJ26.UI
 
             _serveButton.onClick.AddListener(OnServeClicked);
             _resetButton.onClick.AddListener(OnResetClicked);
-            _debugMissButton.onClick.AddListener(OnDebugMissClicked);
         }
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.F1)) ToggleDebug();
+            if (_debugWired && Input.GetKeyDown(KeyCode.F1)) ToggleDebug();
 
             if (_brew == null) return;
 
@@ -131,7 +136,7 @@ namespace BGJ26.UI
 
             RebuildHerbJars(config);
             RebuildEmotionKnobs(config, runtime.CurrentTargetEmotions, tuning);
-            RebuildDebugButtons(config, runtime.CurrentTargetEmotions);
+            if (_debugWired) RebuildDebugButtons(config, runtime.CurrentTargetEmotions);
 
             _changedHandler = OnChanged;
             _brew.Changed += _changedHandler;
@@ -327,7 +332,7 @@ namespace BGJ26.UI
 
         // ── Inspector wiring validation ───────────────────────────────────────
 
-        private bool ValidateReferences()
+        private bool ValidateCoreReferences()
         {
             var missing = new List<string>();
             void Need(UnityEngine.Object o, string name) { if (o == null) missing.Add(name); }
@@ -348,6 +353,23 @@ namespace BGJ26.UI
             Need(_alembicLabel, nameof(_alembicLabel));
             Need(_serveButton, nameof(_serveButton));
             Need(_resetButton, nameof(_resetButton));
+
+            if (missing.Count == 0) return true;
+
+            Debug.LogError($"[BrewView] Missing core inspector references, panel disabled: {string.Join(", ", missing)}");
+            return false;
+        }
+
+        /// <summary>
+        /// The F1 debug row (herb/force/teleport/miss buttons and the free stir drag) is
+        /// optional: a panel without it still brews normally, it just has no developer
+        /// shortcuts. Missing pieces only warn, they never disable the panel.
+        /// </summary>
+        private bool ValidateDebugReferences()
+        {
+            var missing = new List<string>();
+            void Need(UnityEngine.Object o, string name) { if (o == null) missing.Add(name); }
+
             Need(_debugRow, nameof(_debugRow));
             Need(_stirGesture, nameof(_stirGesture));
             Need(_debugHerbButtonPrefab, nameof(_debugHerbButtonPrefab));
@@ -358,7 +380,7 @@ namespace BGJ26.UI
 
             if (missing.Count == 0) return true;
 
-            Debug.LogError($"[BrewView] Missing inspector references, panel disabled: {string.Join(", ", missing)}");
+            Debug.LogWarning($"[BrewView] F1 debug row left out, missing: {string.Join(", ", missing)}");
             return false;
         }
     }
