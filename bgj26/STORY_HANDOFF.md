@@ -1,0 +1,133 @@
+# Handoff — Story System (sprite/anim, iksir matching, new chapter, brew Serve gate)
+
+**Branch:** `feat/alembic-faucet-pouring` (pushed to `origin`, PR not yet opened)
+**Date:** 2026-12-12
+**Related branch (merged in):** `feat/musteri-tepkileri` — 7-task plan, each task reviewed,
+final whole-branch integration review done. Worktree at
+`.worktrees/feat-musteri-tepkileri` still exists; safe to remove once this branch is
+confirmed stable (not done yet — see "What is NOT yet done").
+
+---
+
+## What changed this session
+
+### 1. `feat/musteri-tepkileri` → merged into `feat/alembic-faucet-pouring` (commit `d0ecaa3`)
+Brought in, from a separately-developed 7-task branch:
+- `StoryDoc`/`StoryNode`: added `sprite`/`anim` string fields, **dropped `minCloseness`**
+  from `VerdictRoute` (routing is now **absolute match**, not closeness-weighted).
+- `ArcweaveImporter`: parses `#sprite:<ad>`, `#anim:<ad>`, `#iksir:<id>` tags from
+  Arcweave titles/connection labels.
+- `StoryValidator`: validates sprite/anim ids against the actual sprite atlas and a
+  fixed anim whitelist (`titre`/`zipla`/`geri_cekil`/`solup_git`) — **at validate time,
+  not import time**; a typo'd sprite/anim name does NOT block the import write, only
+  `Tools/BGJ26/Validate Story` catches it afterward (`Logs/story-validation.txt`).
+- `DialogueRuntime.PickRoute`: first-match-wins against `BrewResult.EmotionId`
+  (ordinal string compare), `emotionId: "*"` is the catch-all route.
+- `DialogueRuntime.CanAdvance`: now also true for `NodeKind.End` — **`end` nodes stay on
+  screen until the player taps Devam/Continue**, they no longer auto-advance past
+  unseen (this was the "last line not read" bug fixed this session; see below).
+- `CharacterStage` (new, `Scripts/UI/CharacterStage.cs`): optional sprite/anim player
+  wired into `ShopLoop` via `_stage?.Apply(_runtime.Current)` at the three render
+  points. Reset-before-apply ordering is load-bearing (hard-reset position/color before
+  swapping sprite/anim, so a half-played animation never bleeds into the next node).
+  `_renderer` is currently **unassigned** in `Shop.unity` — no sprite atlas exists yet;
+  it's a safe no-op until one is wired in.
+- `DESIGNER_GUIDE.md` / `SCHEMA.md`: updated to describe all of the above accurately
+  (stale "henüz işlenmedi" / minCloseness mentions removed).
+- Merge conflict: only `DESIGNER_GUIDE.md` (add/add — `feat/alembic-faucet-pouring` had
+  independently carried an earlier, pre-polish copy of the same file). Resolved by
+  taking `musteri-tepkileri`'s final version.
+
+### 2. Root bug this session: end-of-chapter text not shown
+**Symptom:** the final line of a chapter (`#end:` node) disappeared/ended before the
+player could read it.
+**Root cause:** the live checkout had never received the `feat/musteri-tepkileri` fix —
+`ShopLoop.AfterDialogueStep()` was calling `SetPhase(ShopPhase.ChapterEnd)` in the same
+step as rendering the end node, immediately hiding the dialogue view. Fixed by the
+merge above (`CanAdvance` now includes `End`, `OnContinueFromEnd` gates the actual
+phase transition behind one more player tap).
+
+### 3. New customer chapter: `customer_02_burokrat.json`
+Imported from a fresh Arcweave export (`Downloads/untitled-project-2026-12-11-*`).
+**Had to be patched before import** (raw export had three real problems — same traps
+apply to future Arcweave exports from this designer, worth checking every time):
+1. `customId` was `"main_board"` — collided with the demo/fixture chapter, silently
+   overwrote it on first import. **Always check the export's board `customId` isn't
+   already in use before importing.**
+2. Entry element had no `#order:` tag → defaulted to `0`.
+3. The "success" branches (3 of 4 herb-combo choices) converged into a dead Arcweave
+   **jumper** node pointing at `elementId: null` — not a real ending, importer silently
+   falls back to the raw uuid as `nextId`, which `StoryValidator` would catch as
+   "nextId not found". Fixed by converting the convergence element into a real
+   `kind: end` node (`#end:good` tag) and deleting the dangling jumper connection.
+
+Patched export saved at `Downloads/customer_02_burokrat_patched.json` for reference —
+not committed to the repo (it's a local Downloads file, not a repo artifact).
+
+**Important: this chapter is currently pure dialogue (`line`/`choice`/`end` nodes
+only) — no `#iksir`/`#brew` node exists anywhere in it.** The "herb combo" choices
+("Kızılkök + İnci çiçeği" etc.) are plain text-choice buttons right now, not routed
+through the real brewing minigame. See "What is NOT yet done" below — this is a known,
+intentional gap pending a designer decision, not a bug.
+
+### 4. Demo/fixture chapter isolated from gameplay
+`main_board.json` (the original canonical demo chapter, hardcoded against by
+`StorySmokeTest.cs`) was **moved from `Resources/Story/` to
+`Assets/_Project/Story/TestFixtures/`** so `StoryDatabase.LoadChapters()` (which only
+scans `Resources/Story/`) no longer treats it as a playable chapter.
+`StorySmokeTest.StoryFilePath` was repointed at the new location — the smoke test still
+reads it directly via `File.ReadAllText`, unaffected by the move.
+`customer_02_burokrat`'s `order` was set to `0` (only playable chapter right now).
+
+**If you ever need `main_board`'s brew node for ad-hoc testing again:** copy
+`TestFixtures/main_board.json` into `Resources/Story/` under a **non-underscore**
+filename (files starting with `_` are skipped by `StoryLoader` — reserved for
+`_brewing.json`/`_defaults.json`-style settings files), give it a distinct
+`chapterId`, pick any `order`, test, then delete it. Don't leave it committed — it's a
+debug aid, not real content. (This is exactly what was done this session:
+`tmp_brew_test.json`, deleted after use.)
+
+### 5. `BrewView.cs`: Serve button now gated on overlap (commit `5143217`)
+Previously the Serve button was always clickable, even with zero emotion-circle
+overlap (silently "serving" a miss). Now `_serveButton.interactable` is recomputed on
+every `BrewController.Changed` event via a **read-only** `Sim.Resolve(...)` call
+(confirmed side-effect-free — doesn't consume/reset the simulation) — button is only
+pressable while the cursor genuinely overlaps a target circle. **Verified interactively
+in-session**: inactive at rest, becomes active exactly when teleported onto a target
+via the F1 debug panel's "→ Işınla" button. A single herb dropped repeatedly along one
+axis **cannot** reach the diagonal `power_elixir`/`wisdom_elixir` demo targets — that's
+expected geometry (axis-only herb vectors vs. diagonal target position), not a gate bug;
+combining two complementary-direction herbs (or the F1 teleport shortcut) is required to
+reach them.
+
+---
+
+## What is NOT yet done
+1. **Emotion mapping decision for `customer_02_burokrat`'s 3 success branches** — which
+   of `ofke`/`keder`/`kibir`/`korku`/`sucluluk`/`cesaret` each branch should represent,
+   so the element can get a real `#iksir`/`#iksir:<id>` structure instead of plain-text
+   choices. User explicitly deferred this ("daha sonra yapılacak bir şey olarak not
+   al"). The branch currently works fine as pure dialogue; this is only needed if the
+   chapter should route through the physical brewing minigame.
+2. The "İki alakasız şey" (wrong-combo, `#end:bad`) element in that chapter is
+   redundant once/if the brew conversion above happens — an unmatched `#iksir` result
+   auto-falls to `_defaults.json`'s generic wrong-potion text; user hasn't decided
+   whether to drop it or keep it as an Arcweave-only note.
+3. `CharacterStage._renderer` is unassigned in `Shop.unity` — no sprite atlas/character
+   art exists yet. Sprite/anim tags are fully wired end-to-end in code but invisible
+   until art is added.
+4. Full interactive playtest of `customer_02_burokrat` end-to-end (dialogue → any real
+   brewing phase, once added) hasn't been run by a human — only the smoke test
+   (`main_board` fixture) and the Serve-gate spot-check above are confirmed.
+5. PR for `feat/alembic-faucet-pouring` → `main` not yet opened (branch is pushed).
+
+## Key invariants (do not break)
+- `Resources/Story/*.json` files starting with `_` are never treated as chapters.
+- `customId` in every new Arcweave export must be checked against existing chapter
+  files before import — no uniqueness check exists in the importer.
+- `end` nodes must stay rendered until the player confirms (`CanAdvance` covers `End`) —
+  don't reintroduce a synchronous `SetPhase` on the same step as the final render.
+- `CharacterStage.Apply` must always hard-reset before applying sprite/anim (`Hide()`
+  shares the same reset) — never skip this ordering.
+- Brewing's `Resolve()` must stay side-effect-free (UI gating depends on being able to
+  call it every frame/event without consuming simulation state).
