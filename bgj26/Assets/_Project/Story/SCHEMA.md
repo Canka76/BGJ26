@@ -9,7 +9,7 @@ Seven rules, all cheap to type in the board view:
 | 1 | **One board per chapter/customer**, with the board's `customId` set (`prologue`, `customer_01_soldier`). The board `customId` becomes the story file name. |
 | 2 | **Start = the one element with no incoming connection.** Nothing to tag. 0 or 2+ candidates → import error listing them. |
 | 3 | **End = an element with no outgoing connections.** Tag the outcome in the title: `#end:good`, `#end:neutral`, `#end:bad`. Untagged → `neutral` + warning. |
-| 4 | **Brew hand-off = `#brew` or `#iksir` in the title.** Every outgoing connection's label must mention exactly one **emotion component**. |
+| 4 | **Brew hand-off = `#brew` or `#iksir` in the title.** Every outgoing connection's label must mention exactly one **emotion component**, via `#iksir:<id>` (or `#brew:<id>`). Matching is absolute: `DialogueRuntime.PickRoute` walks `verdict.routes[]` in order and returns the first route whose `emotionId` equals `BrewResult.EmotionId` (ordinal, no weighting by closeness); a route with `emotionId: "*"` is the catch-all for an unmatched brew. |
 | 5 | **Emotion components:** a component's `customId` must equal an `id` in `_brewing.json`'s `emotions` list (`korku`, `ofke`, `kibir`, `keder`, `sucluluk`, `cesaret`). |
 | 6 | **Flags:** `#flag:ad` in an element title sets a flag; `#if:ad` / `#ifnot:ad` in a **connection label** shows/hides that choice. Tags are stripped from displayed text. |
 | 7 | **Speaker:** assign a character component to the element, or keep writing `-Usta: …` at the start of the content. The component wins when present. |
@@ -48,9 +48,9 @@ Automatic: a labelled connection is a choice button; an unlabelled one is a plai
 
     { "id": "iksir_yapimi_c8e8fa1b__verdict", "kind": "verdict",
       "routes": [
-        { "emotionId": "power_elixir",  "minCloseness": 0, "nextId": "guc_5ba18450" },
-        { "emotionId": "wisdom_elixir", "minCloseness": 0, "nextId": "bilge_9805e2c2" },
-        { "emotionId": "*",             "minCloseness": 0, "nextId": "iksir_yapimi_c8e8fa1b__wrong" }
+        { "emotionId": "power_elixir",  "nextId": "guc_5ba18450" },
+        { "emotionId": "wisdom_elixir", "nextId": "bilge_9805e2c2" },
+        { "emotionId": "*",             "nextId": "iksir_yapimi_c8e8fa1b__wrong" }
       ] },
 
     { "id": "guc_5ba18450", "kind": "end", "outcome": "neutral",
