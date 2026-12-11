@@ -21,7 +21,6 @@ namespace BGJ26.Story
     public class VerdictRoute
     {
         public string emotionId;
-        public float  minCloseness;
         public string nextId;
     }
 
@@ -34,6 +33,7 @@ namespace BGJ26.Story
         public string text;
         public string nextId;
         public string outcome;
+        public string sprite, anim;
         public string[] setFlags;
         public string[] targetEmotions;
         public StoryChoice[] choices;
