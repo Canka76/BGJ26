@@ -204,7 +204,14 @@ namespace BGJ26.UI
             {
                 var jar = Instantiate(_herbJarPrefab, _herbJarContainer);
                 jar.Bind(herb.id, herb.displayName, ParseHex(herb.colorHex));
-                string id = herb.id; // captured for the closure below
+
+                if (jar.Source == null)
+                {
+                    Debug.LogWarning($"[BrewView] HerbJar prefab for '{herb.id}' has no DragSource wired — it cannot be dragged into the mortar.");
+                    _herbJars.Add(jar.gameObject);
+                    continue;
+                }
+
                 jar.Source.Dropped += (payload, target) =>
                 {
                     if (_brew == null || target == null) return;
