@@ -45,44 +45,60 @@
         },
         {
             "id": "burokrat_c7fd9f9e",
-            "kind": "choice",
+            "kind": "line",
             "speaker": "Bürokrat",
             "text": "\"Bana öyle bir karışım yap ki zihnim jilet gibi keskinleşsin, sabahki teftişte tek bir detayı bile atlamayayım! Bedeli neyse öderim.\"",
+            "nextId": "burokrat_c7fd9f9e__brew",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_c7fd9f9e__brew",
+            "kind": "brew",
+            "speaker": "",
+            "text": "",
+            "nextId": "burokrat_c7fd9f9e__verdict",
+            "outcome": "",
+            "setFlags": [],
+            "targetEmotions": [
+                "kibir",
+                "korku",
+                "cesaret"
+            ],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "burokrat_c7fd9f9e__verdict",
+            "kind": "verdict",
+            "speaker": "",
+            "text": "",
             "nextId": "",
             "outcome": "",
             "setFlags": [],
             "targetEmotions": [],
-            "choices": [
+            "choices": [],
+            "routes": [
                 {
-                    "text": "Kızılkök + İnci çiçeği",
-                    "nextId": "burokrat_773bfc88",
-                    "requireFlags": [],
-                    "forbidFlags": [],
-                    "setFlags": []
+                    "emotionId": "kibir",
+                    "nextId": "burokrat_773bfc88"
                 },
                 {
-                    "text": "Kızılkök + Siyah Gala",
-                    "nextId": "burokrat_5ab3ae9f",
-                    "requireFlags": [],
-                    "forbidFlags": [],
-                    "setFlags": []
+                    "emotionId": "korku",
+                    "nextId": "burokrat_5ab3ae9f"
                 },
                 {
-                    "text": "Kızılkök + Fısıltı otu",
-                    "nextId": "burokrat_0de3e2c2",
-                    "requireFlags": [],
-                    "forbidFlags": [],
-                    "setFlags": []
+                    "emotionId": "cesaret",
+                    "nextId": "burokrat_0de3e2c2"
                 },
                 {
-                    "text": "İki alakasız şey",
-                    "nextId": "burokrat_2aabd29a",
-                    "requireFlags": [],
-                    "forbidFlags": [],
-                    "setFlags": []
+                    "emotionId": "*",
+                    "nextId": "burokrat_2aabd29a"
                 }
-            ],
-            "routes": []
+            ]
         },
         {
             "id": "burokrat_773bfc88",
