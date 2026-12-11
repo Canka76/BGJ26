@@ -23,7 +23,7 @@ namespace BGJ26.Bench
             _herbId = herbId;
             _color  = color;
             if (_icon != null) _icon.color = color;
-            name = "WorldHerbJar_" + herbId;
+            name = "WorldHerbJar_" + (string.IsNullOrEmpty(displayName) ? herbId : displayName);
         }
 
         private void OnMouseDown()
