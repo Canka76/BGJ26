@@ -27,7 +27,9 @@ namespace BGJ26.UI
         [Header("Radar (scrying sphere)")]
         [SerializeField] private RectTransform _radar;
         [SerializeField] private RectTransform _cursorKnob;
-        [SerializeField] private RectTransform _cursorCenterTarget;
+        [Tooltip("Optional. Its rect centre is the simulation origin (0,0) for both the cursor " +
+                 "knob and the emotion rings. Falls back to the radar when left empty.")]
+        [SerializeField] private RectTransform _mapOrigin;
         [SerializeField] private EmotionKnob _emotionKnobPrefab;
 
         [Header("World-space bench (mortar, pestle, alembic, herb jars)")]
@@ -63,6 +65,11 @@ namespace BGJ26.UI
 
         private BrewController _brew;
         private DialogueRuntime _runtime;
+
+        /// <summary>Where simulation position (0,0) is drawn: the cursor knob's parent and the
+        /// emotion rings' parent. Both must share one frame or the rings and the cursor would
+        /// disagree about what "overlapping" means.</summary>
+        private RectTransform MapOrigin => _mapOrigin != null ? _mapOrigin : _radar;
 
         private readonly List<GameObject> _emotionKnobs = new List<GameObject>();
         private readonly List<GameObject> _debugButtons = new List<GameObject>();
@@ -141,11 +148,15 @@ namespace BGJ26.UI
             // The debug drop shortcut's concentration is reset per node.
             _brew.CurrentGrind = tuning.grindWhole;
 
-            if (_cursorCenterTarget != null && _cursorKnob.parent != _cursorCenterTarget)
-                _cursorKnob.SetParent(_cursorCenterTarget, false);
+            var origin = MapOrigin;
+            if (_cursorKnob.parent != origin) _cursorKnob.SetParent(origin, false);
 
             _cursorKnob.anchorMin = _cursorKnob.anchorMax = _cursorKnob.pivot = new Vector2(0.5f, 0.5f);
-            OnChanged();
+
+            // Each brewing session starts neutral: cursor back at the map origin, temperature at
+            // tuning.tempNeutral, flaw cleared. Grains already queued in the alembic are physical
+            // material and deliberately survive — BrewBench is untouched by this reset.
+            _brew.ResetCauldron();
         }
 
         public void Show() { if (_wired) _panelRoot.SetActive(true); }
@@ -190,7 +201,7 @@ namespace BGJ26.UI
                 var node = config.Emotion(eid);
                 if (node == null) continue;
 
-                var knob = Instantiate(_emotionKnobPrefab, _radar);
+                var knob = Instantiate(_emotionKnobPrefab, MapOrigin);
                 knob.Bind(node.displayName, node.Centre * px, node.radius * 2f * px);
                 _emotionKnobs.Add(knob.gameObject);
             }
@@ -249,6 +260,19 @@ namespace BGJ26.UI
         {
             UpdateReadout();
             UpdateCursorKnob();
+            UpdateServeInteractable();
+        }
+
+        /// <summary>
+        /// The Serve button is only pressable while the cursor overlaps one of the
+        /// current target emotion circles — matches the bench's physical "line it up"
+        /// framing instead of allowing an always-available miss/serve.
+        /// </summary>
+        private void UpdateServeInteractable()
+        {
+            if (_brew == null || _runtime == null) return;
+            var result = _brew.Sim.Resolve(_runtime.CurrentTargetEmotions);
+            _serveButton.interactable = !string.IsNullOrEmpty(result.EmotionId);
         }
 
         private void UpdateReadout()
