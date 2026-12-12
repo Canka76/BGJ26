@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 12;
+            const int total = 13;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -676,6 +676,42 @@ namespace BGJ26.Editor
                 {
                     UnityEngine.Object.DestroyImmediate(go);
                 }
+            }
+
+            // ===================================================================
+            // Case M — Mortar grab-offset. The grab collider is shifted off the pivot
+            // (demo_Scene: offset {0, 0.3}), so dragging must keep the point actually
+            // clicked under the cursor rather than snapping the pivot onto the raw
+            // cursor position.
+            // ===================================================================
+            transcript.Add("--- Case M: mortar grab-offset ---");
+            {
+                // Click lands 0.3 above the pivot (rim collider). With no tilt, the
+                // pivot must move by exactly the cursor's delta since grab, not jump to
+                // wherever the cursor currently is.
+                var offset = BGJ26.Bench.MortarHandling.ComputeLocalGrabOffset(
+                    new Vector2(0f, 0f), new Vector2(0f, 0.3f), 0f);
+                var target = BGJ26.Bench.MortarHandling.ComputeDragTarget(
+                    new Vector2(2f, 1.3f), offset, 0f);
+
+                bool okStraight = EqF(target.x, 2f) && EqF(target.y, 1f);
+                LogCheck("M", "PivotFollowsDelta", okStraight, "x=2.0000/y=1.0000", $"x={target.x:F4}/y={target.y:F4}");
+                if (!okStraight) { Fail("M", "x=2.0000/y=1.0000", $"x={target.x:F4}/y={target.y:F4}"); goto Done; }
+
+                // Tilting the body between grab and this frame must rotate the stored
+                // offset along with it, so the same material point stays under the
+                // (stationary) cursor instead of drifting as the mortar tips.
+                var tiltOffset = BGJ26.Bench.MortarHandling.ComputeLocalGrabOffset(
+                    new Vector2(0f, 0f), new Vector2(1f, 0f), 0f);
+                var tiltTarget = BGJ26.Bench.MortarHandling.ComputeDragTarget(
+                    new Vector2(1f, 0f), tiltOffset, 90f);
+
+                bool okTilted = EqF(tiltTarget.x, 1f) && EqF(tiltTarget.y, -1f);
+                LogCheck("M", "OffsetRotatesWithTilt", okTilted, "x=1.0000/y=-1.0000", $"x={tiltTarget.x:F4}/y={tiltTarget.y:F4}");
+                if (!okTilted) { Fail("M", "x=1.0000/y=-1.0000", $"x={tiltTarget.x:F4}/y={tiltTarget.y:F4}"); goto Done; }
+
+                transcript.Add("  PASS");
+                passed++;
             }
 
             Done:

@@ -23,6 +23,7 @@ namespace BGJ26.Bench
         private Vector3 _restPosition;
         private float _tiltAccumX;
         private float _currentAngle;
+        private Vector2 _localGrabOffset;
         private bool _held;
         private int _grabFrame;
 
@@ -46,6 +47,7 @@ namespace BGJ26.Bench
             _held = true;
             _grabFrame = Time.frameCount;
             _tiltAccumX = 0f;
+            _localGrabOffset = ComputeLocalGrabOffset(_body.position, BenchHand.Instance.CursorWorld, _currentAngle);
         }
 
         public void OnReleased()
@@ -80,12 +82,36 @@ namespace BGJ26.Bench
         private void FixedUpdate()
         {
             Vector2 targetPos = _held && BenchHand.Instance != null
-                ? BenchHand.Instance.CursorWorld
+                ? ComputeDragTarget(BenchHand.Instance.CursorWorld, _localGrabOffset, _currentAngle)
                 : _restPosition;
 
             Vector2 next = Vector2.Lerp(_body.position, targetPos, 1f - Mathf.Exp(-_followSpeed * Time.fixedDeltaTime));
             _body.MovePosition(next);
             _body.MoveRotation(_currentAngle);
+        }
+
+        /// <summary>
+        /// The vector from the cursor to the body's pivot at the moment of grab,
+        /// expressed in the body's own (unrotated) local frame. The clickable collider
+        /// doesn't sit on the pivot (it's shifted up over the rim, see demo_Scene), so
+        /// without this the pivot would snap onto the cursor instead of keeping the
+        /// actual point the player clicked under the mouse.
+        /// </summary>
+        public static Vector2 ComputeLocalGrabOffset(Vector2 bodyPosition, Vector2 cursorWorld, float bodyAngleDegrees)
+        {
+            Vector2 worldOffset = bodyPosition - cursorWorld;
+            return Quaternion.AngleAxis(-bodyAngleDegrees, Vector3.forward) * worldOffset;
+        }
+
+        /// <summary>
+        /// Re-expands a <see cref="ComputeLocalGrabOffset"/> result back to world space
+        /// at the current tilt angle and adds it to the cursor, giving this frame's
+        /// follow target for the body's pivot.
+        /// </summary>
+        public static Vector2 ComputeDragTarget(Vector2 cursorWorld, Vector2 localGrabOffset, float bodyAngleDegrees)
+        {
+            Vector2 worldOffset = Quaternion.AngleAxis(bodyAngleDegrees, Vector3.forward) * localGrabOffset;
+            return cursorWorld + worldOffset;
         }
     }
 }
