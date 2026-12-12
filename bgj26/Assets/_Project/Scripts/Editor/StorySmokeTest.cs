@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 11;
+            const int total = 12;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -642,6 +642,40 @@ namespace BGJ26.Editor
 
                 transcript.Add("  PASS");
                 passed++;
+            }
+
+            // ===================================================================
+            // Case L — Mortar containment while tilted. The world-space axis-aligned
+            // bounds of a rotated interior collider is larger than the collider's true
+            // rotated footprint, so clamping must happen in the interior's own local
+            // (unrotated) space, not against its world AABB. A point just outside a
+            // 45-degree-rotated 2x0.6 box, but still inside that box's AABB, must be
+            // pulled back to the box's true rotated edge.
+            // ===================================================================
+            transcript.Add("--- Case L: mortar containment while tilted ---");
+            {
+                var go = new GameObject("smoketest_interior");
+                try
+                {
+                    go.transform.position = Vector3.zero;
+                    go.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+
+                    var vel = Vector2.zero;
+                    var pos = BGJ26.Bench.MortarBowl.ClampToInterior(
+                        go.transform, Vector2.zero, new Vector2(2f, 0.6f),
+                        new Vector2(0.85f, 0.85f), ref vel, 0f);
+
+                    bool okRotated = EqF(pos.x, 0.70710678f) && EqF(pos.y, 0.70710678f);
+                    LogCheck("L", "ClampRotated", okRotated, "x=0.7071/y=0.7071", $"x={pos.x:F4}/y={pos.y:F4}");
+                    if (!okRotated) { Fail("L", "x=0.7071/y=0.7071", $"x={pos.x:F4}/y={pos.y:F4}"); goto Done; }
+
+                    transcript.Add("  PASS");
+                    passed++;
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(go);
+                }
             }
 
             Done:

@@ -33,17 +33,46 @@ namespace BGJ26.Bench
         {
             if (LidOpen || _interiorTrigger == null) return;
 
-            Bounds interior = _interiorTrigger.bounds;
+            var box = _interiorTrigger as BoxCollider2D;
+            if (box == null) return;
+
+            Transform interiorTx = box.transform;
+            Vector2 offset = box.offset;
+            Vector2 size = box.size;
+
             foreach (var leaf in _contents)
             {
                 if (!leaf.IsGround) continue;
 
                 var body = leaf.Body;
                 Vector2 vel = body.linearVelocity;
-                Vector2 pos = ClampToInterior(interior, body.position, ref vel, _clampMargin);
+                Vector2 pos = ClampToInterior(interiorTx, offset, size, body.position, ref vel, _clampMargin);
                 body.position = pos;
                 body.linearVelocity = vel;
             }
+        }
+
+        /// <summary>
+        /// Rotation-correct containment: transforms <paramref name="worldPos"/>/
+        /// <paramref name="worldVel"/> into the interior collider's own local
+        /// (unrotated, unscaled) space before clamping against its true box
+        /// (<paramref name="offset"/>/<paramref name="size"/>, both collider-local),
+        /// then transforms the result back out. Using the collider's world-space
+        /// axis-aligned <c>bounds</c> instead would grow looser than the box's real
+        /// footprint the moment the mortar tilts, letting fragments sit outside the
+        /// visible wall while still "contained".
+        /// </summary>
+        public static Vector2 ClampToInterior(Transform interiorTransform, Vector2 offset, Vector2 size,
+            Vector2 worldPos, ref Vector2 worldVel, float margin)
+        {
+            Vector2 localPos = interiorTransform.InverseTransformPoint(worldPos);
+            Vector2 localVel = interiorTransform.InverseTransformDirection(worldVel);
+
+            var localBounds = new Bounds(offset, new Vector3(size.x, size.y, 0f));
+            Vector2 clampedLocal = ClampToInterior(localBounds, localPos, ref localVel, margin);
+
+            worldVel = interiorTransform.TransformDirection(localVel);
+            return interiorTransform.TransformPoint(clampedLocal);
         }
 
         /// <summary>
