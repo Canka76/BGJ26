@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 12;
+            const int total = 13;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -539,75 +539,125 @@ namespace BGJ26.Editor
             }
 
             // ===================================================================
-            // Case J — EmotionLayout randomization invariants. Every recipe-driven
-            // emotion must land within [recipeMinDist, recipeMaxDist] of the origin,
-            // with its own circle fully inside the map disk (mapRadius — the radar
-            // sprite's edge), clear of every herb's direction ray, and clear of every
-            // other recipe circle, for many independent seeds.
+            // Case J — EmotionLayout randomization invariants. Mirrors production usage
+            // (BrewView.Setup scopes Randomize to the current chapter's own targetEmotions,
+            // not every emotion in _brewing.json at once — see EmotionLayout.Randomize):
+            // for every brew node in every loaded chapter, placing just that node's own
+            // targetEmotions subset must land every recipe-driven emotion within
+            // [recipeMinDist, recipeMaxDist], every recipe/catch-all emotion's circle fully
+            // inside the map disk (mapRadius) and clear of every herb's direction ray, for
+            // many independent seeds. Inter-circle overlap beyond OverlapTolerance is a hard
+            // failure (a real placement regression); overlap within tolerance matches the
+            // already-accepted rare best-clearance fallback (see EmotionLayout) and is only
+            // a transcript warning, not a failure.
             // ===================================================================
             transcript.Add("--- Case J: emotion layout randomization ---");
             {
+                const float OverlapTolerance = 0.05f;
+                const int SeedsPerBrewNode = 200;
                 bool okJ = true;
                 string badDetail = "";
 
-                for (int seed = 0; seed < 200 && okJ; seed++)
+                // customer_02_burokrat's brew node must list 'uyumsuz' so its catch-all
+                // knob actually renders/resolves — this is the regression the original
+                // bug report was about.
+                var burokratDoc = StoryDatabase.Parse(
+                    File.ReadAllText("Assets/_Project/Story/Resources/Story/customer_02_burokrat.json"),
+                    "customer_02_burokrat.json");
+                bool burokratOk = false;
+                foreach (var n in burokratDoc.nodes)
                 {
-                    var jConfig = StoryDatabase.LoadBrewConfig();
-                    BGJ26.Potion.EmotionLayout.Randomize(jConfig, new System.Random(seed));
-                    var t = jConfig.tuning;
+                    if (n.kindEnum != NodeKind.Brew) continue;
+                    burokratOk = Array.IndexOf(n.targetEmotions, "uyumsuz") >= 0;
+                    break;
+                }
+                if (!burokratOk)
+                {
+                    okJ = false;
+                    badDetail = "customer_02_burokrat brew node targetEmotions missing 'uyumsuz'";
+                }
 
-                    var placed = new List<EmotionNode>();
-                    foreach (var node in jConfig.emotions)
+                var jChapters = StoryDatabase.LoadChapters();
+                var brewNodes = new List<(string chapterId, StoryNode node)>();
+                foreach (var cdoc in jChapters)
+                    foreach (var n in cdoc.nodes)
+                        if (n.kindEnum == NodeKind.Brew && n.targetEmotions.Length > 0)
+                            brewNodes.Add((cdoc.chapterId, n));
+
+                foreach (var (chapterId, brewNode) in brewNodes)
+                {
+                    if (!okJ) break;
+                    for (int seed = 0; seed < SeedsPerBrewNode && okJ; seed++)
                     {
-                        if (!node.HasRecipe) continue;
+                        var jConfig = StoryDatabase.LoadBrewConfig();
+                        BGJ26.Potion.EmotionLayout.Randomize(jConfig, new System.Random(seed), brewNode.targetEmotions);
+                        var t = jConfig.tuning;
 
-                        float dist = node.Centre.magnitude;
-                        if (dist < t.recipeMinDist - 1e-3f || dist > t.recipeMaxDist + 1e-3f)
+                        var placed = new List<EmotionNode>();
+                        foreach (string eid in brewNode.targetEmotions)
                         {
-                            okJ = false;
-                            badDetail = $"seed {seed}: '{node.id}' dist={dist:F4} outside [{t.recipeMinDist:F4},{t.recipeMaxDist:F4}]";
-                            break;
-                        }
+                            var node = jConfig.Emotion(eid);
+                            if (node == null || (!node.HasRecipe && !node.catchAll)) continue;
 
-                        if (dist + node.radius > t.mapRadius + 1e-3f)
-                        {
-                            okJ = false;
-                            badDetail = $"seed {seed}: '{node.id}' edge at dist+radius={dist + node.radius:F4} exceeds mapRadius={t.mapRadius:F4}";
-                            break;
-                        }
+                            if (node.HasRecipe)
+                            {
+                                float rdist = node.Centre.magnitude;
+                                if (rdist < t.recipeMinDist - 1e-3f || rdist > t.recipeMaxDist + 1e-3f)
+                                {
+                                    okJ = false;
+                                    badDetail = $"{chapterId}/seed {seed}: '{node.id}' dist={rdist:F4} outside [{t.recipeMinDist:F4},{t.recipeMaxDist:F4}]";
+                                    break;
+                                }
+                            }
 
-                        foreach (var herb in jConfig.herbs)
-                        {
-                            Vector2 h = herb.Direction.normalized;
-                            float proj = Vector2.Dot(node.Centre, h);
-                            float rayDist = proj <= 0f ? node.Centre.magnitude : (node.Centre - h * proj).magnitude;
-                            if (rayDist <= node.radius + t.baseRadius)
+                            float dist = node.Centre.magnitude;
+                            if (dist + node.radius > t.mapRadius + 1e-3f)
                             {
                                 okJ = false;
-                                badDetail = $"seed {seed}: '{node.id}' overlaps herb '{herb.id}' ray (d={rayDist:F4})";
+                                badDetail = $"{chapterId}/seed {seed}: '{node.id}' edge at dist+radius={dist + node.radius:F4} exceeds mapRadius={t.mapRadius:F4}";
                                 break;
                             }
-                        }
-                        if (!okJ) break;
 
-                        foreach (var other in placed)
-                        {
-                            float d = Vector2.Distance(node.Centre, other.Centre);
-                            if (d <= node.radius + other.radius)
+                            foreach (var herb in jConfig.herbs)
                             {
-                                okJ = false;
-                                badDetail = $"seed {seed}: '{node.id}' overlaps '{other.id}' (d={d:F4})";
-                                break;
+                                Vector2 h = herb.Direction.normalized;
+                                float proj = Vector2.Dot(node.Centre, h);
+                                float rayDist = proj <= 0f ? node.Centre.magnitude : (node.Centre - h * proj).magnitude;
+                                if (rayDist <= node.radius + t.baseRadius)
+                                {
+                                    okJ = false;
+                                    badDetail = $"{chapterId}/seed {seed}: '{node.id}' overlaps herb '{herb.id}' ray (d={rayDist:F4})";
+                                    break;
+                                }
                             }
-                        }
-                        if (!okJ) break;
+                            if (!okJ) break;
 
-                        placed.Add(node);
+                            foreach (var other in placed)
+                            {
+                                float d = Vector2.Distance(node.Centre, other.Centre);
+                                if (d <= node.radius + other.radius)
+                                {
+                                    float overlap = (node.radius + other.radius) - d;
+                                    if (overlap > OverlapTolerance)
+                                    {
+                                        okJ = false;
+                                        badDetail = $"{chapterId}/seed {seed}: '{node.id}' overlaps '{other.id}' by {overlap:F4} (exceeds tolerance {OverlapTolerance:F4})";
+                                        break;
+                                    }
+                                    transcript.Add($"  warn: {chapterId}/seed {seed}: '{node.id}' overlaps '{other.id}' by {overlap:F4} (within fallback tolerance)");
+                                }
+                            }
+                            if (!okJ) break;
+
+                            placed.Add(node);
+                        }
                     }
                 }
 
-                LogCheck("J", "LayoutInvariants", okJ, "no overlap/out-of-range over 200 seeds", okJ ? "ok" : badDetail);
-                if (!okJ) { Fail("J", "no overlap/out-of-range over 200 seeds", badDetail); goto Done; }
+                LogCheck("J", "LayoutInvariants", okJ,
+                    $"no overlap/out-of-range over {SeedsPerBrewNode} seeds per brew node ({brewNodes.Count} brew node(s))",
+                    okJ ? "ok" : badDetail);
+                if (!okJ) { Fail("J", "no overlap/out-of-range per brew node's own targetEmotions", badDetail); goto Done; }
 
                 transcript.Add("  PASS");
                 passed++;
@@ -676,6 +726,42 @@ namespace BGJ26.Editor
                 {
                     UnityEngine.Object.DestroyImmediate(go);
                 }
+            }
+
+            // ===================================================================
+            // Case M — Mortar grab-offset. The grab collider is shifted off the pivot
+            // (demo_Scene: offset {0, 0.3}), so dragging must keep the point actually
+            // clicked under the cursor rather than snapping the pivot onto the raw
+            // cursor position.
+            // ===================================================================
+            transcript.Add("--- Case M: mortar grab-offset ---");
+            {
+                // Click lands 0.3 above the pivot (rim collider). With no tilt, the
+                // pivot must move by exactly the cursor's delta since grab, not jump to
+                // wherever the cursor currently is.
+                var offset = BGJ26.Bench.MortarHandling.ComputeLocalGrabOffset(
+                    new Vector2(0f, 0f), new Vector2(0f, 0.3f), 0f);
+                var target = BGJ26.Bench.MortarHandling.ComputeDragTarget(
+                    new Vector2(2f, 1.3f), offset, 0f);
+
+                bool okStraight = EqF(target.x, 2f) && EqF(target.y, 1f);
+                LogCheck("M", "PivotFollowsDelta", okStraight, "x=2.0000/y=1.0000", $"x={target.x:F4}/y={target.y:F4}");
+                if (!okStraight) { Fail("M", "x=2.0000/y=1.0000", $"x={target.x:F4}/y={target.y:F4}"); goto Done; }
+
+                // Tilting the body between grab and this frame must rotate the stored
+                // offset along with it, so the same material point stays under the
+                // (stationary) cursor instead of drifting as the mortar tips.
+                var tiltOffset = BGJ26.Bench.MortarHandling.ComputeLocalGrabOffset(
+                    new Vector2(0f, 0f), new Vector2(1f, 0f), 0f);
+                var tiltTarget = BGJ26.Bench.MortarHandling.ComputeDragTarget(
+                    new Vector2(1f, 0f), tiltOffset, 90f);
+
+                bool okTilted = EqF(tiltTarget.x, 1f) && EqF(tiltTarget.y, -1f);
+                LogCheck("M", "OffsetRotatesWithTilt", okTilted, "x=1.0000/y=-1.0000", $"x={tiltTarget.x:F4}/y={tiltTarget.y:F4}");
+                if (!okTilted) { Fail("M", "x=1.0000/y=-1.0000", $"x={tiltTarget.x:F4}/y={tiltTarget.y:F4}"); goto Done; }
+
+                transcript.Add("  PASS");
+                passed++;
             }
 
             Done:

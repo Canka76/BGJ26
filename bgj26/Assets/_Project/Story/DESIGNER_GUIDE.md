@@ -69,6 +69,28 @@ ve `Logs/story-validation.txt`'de görürsün (import'un kendi hataları — eks
 `#iksir:<id>`, karışık etiketli/etiketsiz çıkış gibi — ayrı bir kategoridir ve
 gerçekten dosya yazılmasını engeller; sprite/anim bu kategoride değil).
 
+### 3a. Gazete: tam ekran, tek görsel
+
+Bir element'in başlığına `#gazete:<ad>` yazarsan, o replik oyuncuya normal diyalog
+kutusu yerine **tam ekran bir gazete görseli** olarak gösterilir — konuşmacı/portre
+yok, sadece görsel ve sağ altta küçük bir "Geçmek için tıklayın →" ipucu. Ekranın
+**herhangi bir yerine** tıklamak bir sonraki node'a geçer (normal "Devam" butonu
+gibi çalışır, sadece tüm ekran tıklanabilir).
+
+- `<ad>`: gazete görseli `Assets/_Project/Story/Resources/Newspapers/` klasöründeki
+  bir `Sprite`'ın adıdır — metin **görselin içine zaten yazılmış** olmalı (dinamik
+  TMP metni yok, element'in içerik alanı ekranda gösterilmez). Designer hazır
+  tasarlanmış gazete görselini bu klasöre PNG olarak koyar, `<ad>` o dosyanın adı
+  olur.
+- `#gazete:<ad>` etiketli element **tam olarak 1 çıkışa** sahip olmalı — birden
+  fazla/sıfır çıkış import hatası verir (konuşmacı/seçenek olmadığı için dallanma
+  yok, düz bir sonraki node'a geçer).
+- Yanlış `<ad>` yazarsan (klasörde olmayan bir isim) import durmaz, yine sprite/anim
+  gibi `Tools/BGJ26/Validate Story` bunu yakalar.
+
+Genelde günün en başında (giriş elementi) kullanılır, ama herhangi bir yerde de
+olabilir.
+
 ## 4. İksir teslimi
 
 Bir müşteriye iksir verdirmek istediğin elementin başlığına `#iksir` (ya da `#brew`)
@@ -108,20 +130,34 @@ bahsederken Türkçe adlarını kullan.
 | **Fısıltı Otu** | turuncu | Duyuları ve algıyı insanüstü seviyeye çıkarır. | Olmayan şeyleri gösterir, paranoyayı ve halüsinasyonları tetikler. (Gözler sağa sola kayar/şaşılaşır, etrafta hayalet partiküller belirir.) |
 
 **Not:** `customer_02_burokrat`'taki "Bana öyle bir karışım yap ki..." isteği
-gerçek bir `#iksir` node'u — hedef duyguları `kibir`/`korku`/`cesaret` (+ yanlış
-karışımlar için `uyumsuz`). **Hangi bitki kombinasyonunun hangi duyguyu
-ürettiği artık tanımlı**: Kızıl Kök+Fısıltı Otu → cesaret, Kızıl Kök+İnci
-Çiçeği → kibir, Kızıl Kök+Siyah Gala → korku, Siyah Gala+İnci Çiçeği →
-uyumsuz (bkz. `BREWING_DESIGN.md` §2B2). Tutturulacak tam konum her oynanışta
-rastgele değişir — oyuncu doğru çifti bulmalı, ama sabit bir noktaya
-ezberle gidemez.
+gerçek bir `#iksir` node'u — hedef duyguları `kibir`/`korku`/`cesaret`.
+**Hangi bitki kombinasyonunun hangi duyguyu ürettiği artık tanımlı**: Kızıl
+Kök+Fısıltı Otu → cesaret, Kızıl Kök+İnci Çiçeği → kibir, Kızıl Kök+Siyah
+Gala → korku (bkz. `BREWING_DESIGN.md` §2B2). Tutturulacak tam konum her
+oynanışta rastgele değişir — oyuncu doğru çifti bulmalı, ama sabit bir
+noktaya ezberle gidemez.
+
+Dördüncü dal, `uyumsuz`, "bunların hiçbiri değil" demek — **belirli bir
+bitki ikilisine karşılık gelmiyor**. Diğer dallarla aynı şekilde `#iksir:
+uyumsuz` etiketlenir ve `targetEmotions`'a eklenir, ama `_brewing.json`'da
+ona `recipe` değil `catchAll: true` verilir. Konumu kod tarafından otomatik
+hesaplanır: `kibir`/`korku`/`cesaret` dairelerinin bıraktığı en geniş boş
+açıya yerleşir — bu yüzden "bir yanlış kombinasyon daha" değil, "hiçbiri"
+anlamına geliyor. Oyuncu yine de serve etmek için bu daireye (ya da gerçek
+üçünden birine) **bilerek** girmek zorunda; dairelerin dışında kalan boşluk
+servis edilemez durumda kalmaya devam ediyor.
 
 Bu dönüşüm şu an **yalnızca JSON dosyasında elle yapıldı, Arcweave kaynağında
 yok** — kaynak board'da bu element hâlâ düz 4 seçenekli bir diyalog. Bir
 sonraki `Tools/BGJ26/Import Arcweave Export…` bu elle yapılan değişikliği
 sessizce ezer; kalıcı olması için Arcweave'de de aynı etiketler eklenmeli
-(başlığa `#iksir`, üç bağlantıya `#iksir:kibir` / `#iksir:korku` /
-`#iksir:cesaret`, dördüncüsü silinebilir — catch-all otomatik).
+(başlığa `#iksir`, dört bağlantıya `#iksir:kibir` / `#iksir:korku` /
+`#iksir:cesaret` / `#iksir:uyumsuz`). **Dördüncü dalı silme/etiketsiz
+bırakma:** öyle yaparsan importer onu `targetEmotions`'a eklemez, radarda
+görünür bir daire olmaz — sadece arka planda sessiz, otomatik `"*"` →
+`_defaults.json`'daki genel "yanlış iksir" repliğine düşülür (bkz. bölüm 4).
+Görünür, bilerek hedeflenebilen bir "kalan her şey" dairesi istiyorsan
+dördüncü dalı mutlaka etiketle ve `_brewing.json`'da `catchAll: true` ver.
 
 ## 5. Flag'ler: müşteriler birbirini hatırlasın
 
@@ -141,6 +177,21 @@ sessizce ezer; kalıcı olması için Arcweave'de de aynı etiketler eklenmeli
 Müşteri 1, öfke dalı → başlık: #flag:ilk_musteri_ofkeli
 Müşteri 2, bir seçenek bağlantısı → etiket: Duydum ki komşunu kızdırmışsın #if:ilk_musteri_ofkeli
 ```
+
+### 5a. Gün geçişi gibi "oyuncu seçmiyor" dallanmalar
+
+Bazen dallanma oyuncunun seçimi değil, önceki günün sonucudur (örn. iki olası
+gazete açılışından biri). Bunu **tam olarak 2+ etiketli çıkışı olan bir element**
+yaparsın, ama her bağlantının etiketine **sadece** `#if:`/`#ifnot:` yaz, başka
+hiçbir görünür metin ekleme (`#ifnot:brew_uyumsuz` gibi, tire/metin yok). Oyun,
+flag'lere göre görünür seçenek sayısı **tam olarak 1**'e düştüğünde ve o
+seçeneğin görünür metni boşsa, hiçbir buton göstermeden otomatik o dala geçer —
+oyuncu bir karar vermediği bir ekranda tıklamak zorunda kalmaz.
+
+**Dikkat:** bu sadece etiketi tamamen boş bırakınca çalışır. Gerçek, oyuncunun
+okuyup tıklaması gereken tek-seçenekli bir node'a (ör. sadece "Devam" diyen bir
+buton) bu otomatik geçiş **uygulanmaz** — metni olan her seçenek normal şekilde
+gösterilir.
 
 ## 6. Sık yapılan hatalar (import bunları yakalar, oyun değil)
 

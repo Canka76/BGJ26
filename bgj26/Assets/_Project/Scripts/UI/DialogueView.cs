@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BGJ26.Story;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,6 +23,11 @@ namespace BGJ26.UI
         private Button[] _choiceButtons;
         private Text[]   _choiceLabels;
         private Canvas   _canvas;
+
+        private GameObject _gazetePanel;
+        private Image      _gazeteImage;
+        private Button     _gazeteTapButton;
+        private Dictionary<string, Sprite> _gazeteSprites;
 
         private void Awake()
         {
@@ -82,12 +88,50 @@ namespace BGJ26.UI
             }
 
             _canvas.transform.SetParent(transform, false);
+
+            // Gazete panel — full-screen newspaper image + tap-anywhere-to-continue hint.
+            // Built last so it renders on top of the dialogue panel while active.
+            _gazetePanel = UiFactory.CreatePanel(root, "GazetePanel", Vector2.zero, Vector2.one);
+            _gazeteImage = _gazetePanel.AddComponent<Image>();
+            _gazeteImage.preserveAspect = true;
+
+            _gazeteTapButton = UiFactory.CreateButton(_gazetePanel.transform, "TapCatcher", "", 0);
+            var tapRt = _gazeteTapButton.GetComponent<RectTransform>();
+            tapRt.anchorMin = Vector2.zero;
+            tapRt.anchorMax = Vector2.one;
+            tapRt.offsetMin = Vector2.zero;
+            tapRt.offsetMax = Vector2.zero;
+            var tapImg = _gazeteTapButton.GetComponent<Image>();
+            tapImg.color = new Color(0f, 0f, 0f, 0f); // invisible, still a raycast target
+            _gazeteTapButton.onClick.AddListener(() => OnAdvance?.Invoke());
+
+            var gazeteHint = UiFactory.CreateLabel(_gazetePanel.transform, "Hint", "Geçmek için tıklayın →", 18);
+            gazeteHint.alignment = TextAnchor.LowerRight;
+            var hintRt = gazeteHint.GetComponent<RectTransform>();
+            hintRt.anchorMin = new Vector2(1f, 0f);
+            hintRt.anchorMax = new Vector2(1f, 0f);
+            hintRt.pivot     = new Vector2(1f, 0f);
+            hintRt.sizeDelta = new Vector2(280f, 36f);
+            hintRt.anchoredPosition = new Vector2(-20f, 20f);
+
+            _gazetePanel.SetActive(false);
+
+            _gazeteSprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+            foreach (var s in Resources.LoadAll<Sprite>("Newspapers"))
+                _gazeteSprites[s.name] = s;
         }
 
         /// <summary>Populates the view from the runtime state without allocating.</summary>
         public void Render(DialogueRuntime rt)
         {
             if (rt?.Current == null) return;
+
+            if (rt.Current.kindEnum == NodeKind.Gazete)
+            {
+                ShowGazete(rt.Current);
+                return;
+            }
+            HideGazete();
 
             _speakerLabel.text = string.IsNullOrEmpty(rt.Current.speaker)
                 ? string.Empty
@@ -111,6 +155,23 @@ namespace BGJ26.UI
                 if (show) _choiceLabels[i].text = rt.VisibleChoices[i].text ?? string.Empty;
             }
         }
+
+        /// <summary>Full-screen newspaper: hides the normal dialogue panel, shows the named
+        /// sprite (looked up by <see cref="StoryNode.gazete"/> id), tap-anywhere advances.</summary>
+        private void ShowGazete(StoryNode node)
+        {
+            _continueButton.gameObject.SetActive(false);
+            for (int i = 0; i < ChoicePoolSize; i++)
+                _choiceButtons[i].gameObject.SetActive(false);
+
+            Sprite sp = null;
+            bool hasSprite = !string.IsNullOrEmpty(node.gazete) && _gazeteSprites.TryGetValue(node.gazete, out sp);
+            _gazeteImage.enabled = hasSprite;
+            if (hasSprite) _gazeteImage.sprite = sp;
+            _gazetePanel.SetActive(true);
+        }
+
+        private void HideGazete() => _gazetePanel.SetActive(false);
 
         public void Show() => _canvas.gameObject.SetActive(true);
         public void Hide() => _canvas.gameObject.SetActive(false);

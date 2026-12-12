@@ -34,18 +34,21 @@ namespace BGJ26.Story
         public bool Finished => Current != null && Current.kindEnum == NodeKind.End;
         public Outcome FinalOutcome => Current != null ? Current.outcomeEnum : Outcome.Neutral;
 
-        /// <summary>True when the UI should show a plain continue button.</summary>
+        /// <summary>True when the UI should show a plain continue button (or, for a
+        /// gazete node, accept a tap anywhere).</summary>
         public bool CanAdvance => Current != null &&
-            (Current.kindEnum == NodeKind.Line || Current.kindEnum == NodeKind.End);
+            (Current.kindEnum == NodeKind.Line || Current.kindEnum == NodeKind.End ||
+             Current.kindEnum == NodeKind.Gazete);
 
         /// <summary>The emotion ids the active brew node targets; empty outside a brew node.</summary>
         public string[] CurrentTargetEmotions => Current?.targetEmotions ?? Array.Empty<string>();
 
         public void Advance()
         {
-            if (Current == null || Current.kindEnum != NodeKind.Line)
+            if (Current == null ||
+                (Current.kindEnum != NodeKind.Line && Current.kindEnum != NodeKind.Gazete))
                 throw new InvalidOperationException(
-                    $"Advance() is only valid on a line node, current is '{Current?.id}' ({Current?.kindEnum}).");
+                    $"Advance() is only valid on a line or gazete node, current is '{Current?.id}' ({Current?.kindEnum}).");
 
             GoTo(Current.nextId, "nextId");
         }
@@ -135,6 +138,22 @@ namespace BGJ26.Story
                 {
                     var choice = node.choices[i];
                     if (_flags.Passes(choice.requireFlags, choice.forbidFlags)) _visible.Add(choice);
+                }
+
+                // A choice node written purely as a flag gate (e.g. picking which of two
+                // day-openings applies) resolves on its own once exactly one option is
+                // visible AND that option carries no visible text — a technical gate
+                // connection is authored with only #if:/#ifnot: tags, which strip to an
+                // empty choice text (see ArcweaveImporter.ExtractChoiceConditions). A real,
+                // intentionally single-choice content node (its one option has real text
+                // the player should read and tap, e.g. main_board's "hayir_53757d14") is
+                // untouched by this check and still renders normally.
+                if (_visible.Count == 1 && string.IsNullOrWhiteSpace(_visible[0].text))
+                {
+                    var only = _visible[0];
+                    _visible.Clear();
+                    _flags.SetAll(only.setFlags);
+                    GoTo(only.nextId, "choice nextId");
                 }
             }
         }

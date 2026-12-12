@@ -122,6 +122,14 @@ namespace BGJ26.Editor
             }
             var animNames = new HashSet<string>(StringComparer.Ordinal) { "titre", "zipla", "geri_cekil", "solup_git" };
 
+            var gazeteSpriteNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/_Project/Story/Resources/Newspapers" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(path))
+                    if (obj is Sprite s) gazeteSpriteNames.Add(s.name);
+            }
+
             // --- 3. collect every flag that is ever SET across all chapters ------
             var everSetFlags = new HashSet<string>(StringComparer.Ordinal);
             foreach (var doc in docs)
@@ -146,7 +154,7 @@ namespace BGJ26.Editor
             foreach (var doc in docs)
             {
                 string file = doc.chapterId + ".json";
-                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, spriteNames, animNames, findings);
+                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, spriteNames, animNames, gazeteSpriteNames, findings);
             }
 
             // --- 5. write Logs/story-validation.txt -----------------------------
@@ -173,6 +181,7 @@ namespace BGJ26.Editor
             HashSet<string> runtimeFlags,
             HashSet<string> spriteNames,
             HashSet<string> animNames,
+            HashSet<string> gazeteSpriteNames,
             List<Finding> findings)
         {
             // entryNodeId must resolve
@@ -186,10 +195,13 @@ namespace BGJ26.Editor
                     findings.Add(Err(file, node.id, $"unknown sprite '{node.sprite}'"));
                 if (!string.IsNullOrEmpty(node.anim) && !animNames.Contains(node.anim))
                     findings.Add(Err(file, node.id, $"unknown anim '{node.anim}'"));
+                if (node.kindEnum == NodeKind.Gazete && !gazeteSpriteNames.Contains(node.gazete))
+                    findings.Add(Err(file, node.id, $"unknown gazete sprite '{node.gazete}'"));
 
                 switch (node.kindEnum)
                 {
                     case NodeKind.Line:
+                    case NodeKind.Gazete:
                     case NodeKind.Brew:
                         if (string.IsNullOrEmpty(node.nextId))
                             findings.Add(Err(file, node.id, "missing nextId"));

@@ -320,7 +320,34 @@ namespace BGJ26.Editor
                     continue;
                 }
 
-                // 2. no outputs → end
+                // 2. gazete tag — full-screen newspaper, behaves like a line node (single
+                // next, tap-anywhere-to-continue is a view-layer concern) but carries no
+                // speaker/choices and names a pre-made sprite instead of dynamic text.
+                if (!string.IsNullOrEmpty(info.Gazete))
+                {
+                    if (outputConns.Count != 1)
+                    {
+                        findings.Add(Err(file, nodeId,
+                            $"gazete node must have exactly 1 output, found {outputConns.Count}"));
+                    }
+                    else
+                    {
+                        string targetElId   = outputConns[0] != null ? StrField(outputConns[0], "targetid") : "";
+                        string targetNodeId = ResolveNodeId(nodeIdByElement, targetElId, findings, file, nodeId, "gazete nextId");
+                        nodes.Add(new StoryNode
+                        {
+                            id = nodeId, kind = "gazete", speaker = "", text = text,
+                            nextId         = targetNodeId, sprite = "", anim = "", gazete = info.Gazete,
+                            setFlags       = nodeSetFlags.ToArray(),
+                            targetEmotions = Array.Empty<string>(),
+                            choices        = Array.Empty<StoryChoice>(),
+                            routes         = Array.Empty<VerdictRoute>()
+                        });
+                    }
+                    continue;
+                }
+
+                // 3. no outputs → end
                 if (outputConns.Count == 0)
                 {
                     string outcome = info.EndOutcome;
@@ -341,7 +368,7 @@ namespace BGJ26.Editor
                     continue;
                 }
 
-                // 3+. determine how many outputs are labeled
+                // 4+. determine how many outputs are labeled
                 int labeledCount   = outputConns.Count(c => c != null && HasLabel(c));
                 int unlabeledCount = outputConns.Count - labeledCount;
 
@@ -351,7 +378,7 @@ namespace BGJ26.Editor
                     // fall through; treat as choice so we still emit something
                 }
 
-                // 3. any labeled → choice
+                // 5. any labeled → choice
                 if (labeledCount > 0)
                 {
                     var choices = new List<StoryChoice>();
@@ -387,7 +414,7 @@ namespace BGJ26.Editor
                     continue;
                 }
 
-                // 4. exactly one unlabeled → line
+                // 6. exactly one unlabeled → line
                 if (outputConns.Count == 1)
                 {
                     string targetElId   = outputConns[0] != null ? StrField(outputConns[0], "targetid") : "";
@@ -404,7 +431,7 @@ namespace BGJ26.Editor
                     continue;
                 }
 
-                // 5. two or more unlabeled → error
+                // 7. two or more unlabeled → error
                 findings.Add(Err(file, nodeId,
                     $"{outputConns.Count} unlabeled outputs, cannot pick one"));
             }
@@ -598,14 +625,15 @@ namespace BGJ26.Editor
             public int? Order;
             public string Sprite = "";
             public string Anim = "";
+            public string Gazete = "";
             public string CleanTitle = "";
         }
 
         /// <summary>
-        /// Detects and strips #brew/#iksir, #end:x, #flag:x, #order:x tags from a
-        /// plain-text title. Colon-tags (#end:, #flag:, #order:) are removed entirely;
-        /// the '#' sigil before bare brew-word tags is removed (keeping the word so the
-        /// slug includes it, e.g. "#iksir yapımı" → slug "iksir_yapimi").
+        /// Detects and strips #brew/#iksir, #end:x, #flag:x, #order:x, #gazete:x tags from a
+        /// plain-text title. Colon-tags (#end:, #flag:, #order:, #sprite:, #anim:, #gazete:)
+        /// are removed entirely; the '#' sigil before bare brew-word tags is removed (keeping
+        /// the word so the slug includes it, e.g. "#iksir yapımı" → slug "iksir_yapimi").
         /// </summary>
         private static TitleInfo ParseTitleTags(string rawTitle)
         {
@@ -630,8 +658,11 @@ namespace BGJ26.Editor
             var animMatch = Regex.Match(rawTitle, @"#anim:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
             if (animMatch.Success) info.Anim = animMatch.Groups[1].Value;
 
+            var gazeteMatch = Regex.Match(rawTitle, @"#gazete:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (gazeteMatch.Success) info.Gazete = gazeteMatch.Groups[1].Value;
+
             // remove colon-tags wholesale
-            string clean = Regex.Replace(rawTitle, @"#(end|flag|order|sprite|anim):\S+", "", RegexOptions.IgnoreCase);
+            string clean = Regex.Replace(rawTitle, @"#(end|flag|order|sprite|anim|gazete):\S+", "", RegexOptions.IgnoreCase);
             // remove bare '#' sigils (bare brew markers — keep the word itself)
             clean = clean.Replace("#", "");
             clean = Regex.Replace(clean, @"\s+", " ").Trim();

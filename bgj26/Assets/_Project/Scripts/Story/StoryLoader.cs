@@ -137,6 +137,7 @@ namespace BGJ26.Story
                 node.nextId         ??= string.Empty;
                 node.sprite         ??= string.Empty;
                 node.anim           ??= string.Empty;
+                node.gazete         ??= string.Empty;
                 node.setFlags        = Arr(node.setFlags);
                 node.targetEmotions  = Arr(node.targetEmotions);
                 node.choices        ??= Array.Empty<StoryChoice>();
@@ -184,9 +185,10 @@ namespace BGJ26.Story
                 case "brew":    return NodeKind.Brew;
                 case "verdict": return NodeKind.Verdict;
                 case "end":     return NodeKind.End;
+                case "gazete":  return NodeKind.Gazete;
                 default:
                     throw new StoryFormatException(source, nodeId,
-                        $"unknown kind '{value}' (expected line|choice|brew|verdict|end)");
+                        $"unknown kind '{value}' (expected line|choice|brew|verdict|end|gazete)");
             }
         }
 
