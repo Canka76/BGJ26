@@ -58,7 +58,7 @@ namespace BGJ26.Bench
                 Vector3 e = Vector3.LerpUnclamped(startEuler, Vector3.zero, t);
                 Vector3 cur = self.transform.localEulerAngles;
                 self.transform.localEulerAngles = new Vector3(e.x, e.y, cur.z);
-                self._body.MoveRotation(e.z);
+                self._body.rotation = e.z;
             }, Ease.OutQuad).OnComplete(() =>
                 Debug.Log($"[PestleHammer] TEMP DEBUG: reset done, euler={transform.localEulerAngles}, bodyRotation={_body.rotation}")); // TODO remove
         }
@@ -118,7 +118,9 @@ namespace BGJ26.Bench
             if (distance <= 0f) return delta;
 
             Vector2 direction = delta / distance;
-            int hitCount = _grabCollider.Cast(direction, ContactFilter2D.NoFilter(), _mortarCastResults, distance);
+            var filter = new ContactFilter2D();
+            filter.NoFilter();
+            int hitCount = _grabCollider.Cast(direction, filter, _mortarCastResults, distance);
             for (int i = 0; i < hitCount; i++)
             {
                 if (_mortarCastResults[i].collider != mortar) continue;
