@@ -1,0 +1,498 @@
+{
+    "schemaVersion": 1,
+    "order": 2,
+    "chapterId": "customer_04_dedektif",
+    "displayName": "3.gün",
+    "entryNodeId": "gun_3_giris_kapisi_gate0000",
+    "requireFlags": [],
+    "forbidFlags": [],
+    "nodes": [
+        {
+            "id": "gun_3_giris_kapisi_gate0000",
+            "kind": "choice",
+            "speaker": "",
+            "text": "",
+            "nextId": "",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "",
+                    "nextId": "gazete_normal_akis_337f30d0",
+                    "requireFlags": [],
+                    "forbidFlags": [
+                        "brew_karisik_aristokrat"
+                    ],
+                    "setFlags": []
+                },
+                {
+                    "text": "",
+                    "nextId": "gazete_basarisiz_iksir_2cff500a",
+                    "requireFlags": [
+                        "brew_karisik_aristokrat"
+                    ],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "gazete_normal_akis_337f30d0",
+            "kind": "gazete",
+            "speaker": "",
+            "text": "\"SALONDA RADYOAKTİF RÜZGAR! Dün geceki davete bir florasan gibi parlayarak katılan ünlü Aristokrat, sosyetede yeni bir moda akımı başlattı. Terziler bugün dükkânların önüne 'karanlıkta parlayan kumaş' kuyruğu oluşturdu!\"",
+            "nextId": "ic_ses_6a1dcd77",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "gazete_normal_akis",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "gazete_basarisiz_iksir_2cff500a",
+            "kind": "gazete",
+            "speaker": "",
+            "text": "\"ALIN FACİASI! Alnında morarıp zonklayan dev bir şişlikle salona girmeye çalışan Aristokrat, kapıdaki muhafızlar tarafından 'vebalı' sanılarak içeri alınmadı.\"",
+            "nextId": "ic_ses_6a1dcd77",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "gazete_basarisiz_iksir",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "ic_ses_6a1dcd77",
+            "kind": "choice",
+            "speaker": "",
+            "text": "Şu şehirde benden iyi iş yapan tek bir esnaf bile yok... Bakalım bu gece kapıyı kim çalacak.",
+            "nextId": "",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "",
+                    "nextId": "emekli_mufettis_53c16db3",
+                    "requireFlags": [],
+                    "forbidFlags": [
+                        "brew_uyumsuz"
+                    ],
+                    "setFlags": []
+                },
+                {
+                    "text": "",
+                    "nextId": "mufettis_3a0b4315",
+                    "requireFlags": [
+                        "brew_uyumsuz"
+                    ],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "mufettis_3a0b4315",
+            "kind": "line",
+            "speaker": "Müfettiş",
+            "text": "Dedektif: (Trençkotuyla içeri süzülür, dükkanın camından sokağı kolaçan eder) \"Şşşt, perdeleri çek eczacı. Dün geceki baloda yemyeşil parlayan şu Aristokrat meselesi hiç normal değil. Bu şehirde birileri bizden büyük bir gizemi saklıyor.\"",
+            "nextId": "mufettis_93fd7505",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_53c16db3",
+            "kind": "line",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski müfettiş: (Üniformasının apoletleri sökülmüş, kravatı gevşemiş, elinde boş bir içki şişesiyle içeri sendeleyerek girer) \"O lanet olası kâtip Mücahit... Dün teftişte tüm konseyin önünde donuma kadar kahkahalarla beni ifşa etti! Görevden men edildim, mal varlığıma el koydular, yarın sabah da zindana atacaklar. Ama o hücreye girmeyeceğim eczacı. Saat kulesinin tepesine çıkıp bu işi bitireceğim.\"",
+            "nextId": "emekli_mufettis_8e53d8c4",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_8e53d8c4",
+            "kind": "line",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski müfettiş: \"Bana öyle bir şey ver ki düşerken hiçbir acı veya korku hissetmeyeyim, bir de yere çarptığımda canım acımasın. Son param bu, yap şunu.\"",
+            "nextId": "iksir_yapimi_98df3aa5",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_98df3aa5",
+            "kind": "brew",
+            "speaker": "",
+            "text": "",
+            "nextId": "iksir_yapimi_98df3aa5__verdict",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [
+                "karisik_dedektif1a",
+                "karisik_dedektif1b"
+            ],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_98df3aa5__verdict",
+            "kind": "verdict",
+            "speaker": "",
+            "text": "",
+            "nextId": "",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": [
+                {
+                    "emotionId": "karisik_dedektif1a",
+                    "nextId": "emekli_mufettis_8076f744"
+                },
+                {
+                    "emotionId": "karisik_dedektif1b",
+                    "nextId": "emekli_mufettis_1dfd1ac8"
+                },
+                {
+                    "emotionId": "*",
+                    "nextId": "iksir_yapimi_98df3aa5__wrong"
+                }
+            ]
+        },
+        {
+            "id": "iksir_yapimi_98df3aa5__wrong",
+            "kind": "end",
+            "speaker": "",
+            "text": "Müşteri şişeye bakıyor, yüzü düşüyor. Bu... istediğim şey değil.",
+            "nextId": "",
+            "outcome": "bad",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_8076f744",
+            "kind": "choice",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski Dedektif: (İksiri diker; yüzündeki tüm korku silinip taş gibi donar) Hissizliği hissetmek... işte aradığım şey tam olarak buydu hissizleşmek... sonsuza kadar...",
+            "nextId": "",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "Kızılkök + Siyah Gala",
+                    "nextId": "emekli_mufettis_8684b306",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "Siyah Gala + Fısıltı otu",
+                    "nextId": "emekli_mufettis_9e285260",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "İnci Çiçeği + Siyah Gala",
+                    "nextId": "emekli_mufettis_8a273ba0",
+                    "requireFlags": [],
+                    "forbidFlags": [],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_141aead2",
+            "kind": "end",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski Dedektif: HA! Evet kule. Benim kulede ne işim vardı ki? Belki gidince hatırlarım sağol ahbap bu iyiliğini unutmayacağım...",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_1dfd1ac8",
+            "kind": "end",
+            "speaker": "Emekli Müfettiş",
+            "text": "ÖÖĞKKKK! Hissizleşmediğim kesin ama bu hissetiklerim hayattan daha da soğumama sebep oldu belki de bu işimi daha da kolaylaştırır... dükkanının da senin de canın cehenneme! Merak etme seni orada karşılıyor olacağım.",
+            "nextId": "",
+            "outcome": "bad",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_8684b306",
+            "kind": "line",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski Dedektif: (Korkusu geçer ama Kızıl Kök enerjisi ve patavatsızlığı yüzünden intihardan vazgeçip yeni suçlarını itiraf etmeye gider.)",
+            "nextId": "emekli_mufettis_50cce092",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_9e285260",
+            "kind": "line",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski Dedektif: (Karısının ve metresinin kendisine bağırırkenki halüsinasyonlarını görür ve korkarak) HAYIR! siz gerçek değilsiniz ömrüm boyunca zaten sizin dırdırınızı çektim çıkın kafamın içinden!!",
+            "nextId": "emekli_mufettis_141aead2",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_8a273ba0",
+            "kind": "line",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski Dedektif: (İksiri diker; yüzündeki tüm korku silinip taş gibi donar, hemen ardından tüm vücudu neon yeşili parlamaya başlar) HA! Evet kule. Neyse, madem parlıyorum en tepeye çıkıp şehre ışık tutayım bari. Gerçi benim kulede ne işim vardı ki? Belki gidince hatırlarım sağol ahbap bu iyiliğini unutmayacağım...",
+            "nextId": "node_gaze0000",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "emekli_mufettis_50cce092",
+            "kind": "end",
+            "speaker": "Emekli Müfettiş",
+            "text": "Eski Dedektif: \"Kaygılarım kayboldu ama içimde inanılmaz bir enerji varoldu! Bu arada emniyet arşivindeki yasaklı dergileri de ben çalmıştım! Şimdi gidip meydanda bunu da haykıracağım!\"",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_5f391c52",
+            "kind": "brew",
+            "speaker": "",
+            "text": "",
+            "nextId": "iksir_yapimi_5f391c52__verdict",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [
+                "cesaret",
+                "apati",
+                "karisik_dedektif2"
+            ],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_5f391c52__verdict",
+            "kind": "verdict",
+            "speaker": "",
+            "text": "",
+            "nextId": "",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": [
+                {
+                    "emotionId": "cesaret",
+                    "nextId": "mufettis_efea3fa4"
+                },
+                {
+                    "emotionId": "apati",
+                    "nextId": "mufettis_b15e1a74"
+                },
+                {
+                    "emotionId": "karisik_dedektif2",
+                    "nextId": "mufettis_b810a8eb"
+                },
+                {
+                    "emotionId": "*",
+                    "nextId": "iksir_yapimi_5f391c52__wrong"
+                }
+            ]
+        },
+        {
+            "id": "iksir_yapimi_5f391c52__wrong",
+            "kind": "end",
+            "speaker": "",
+            "text": "Müşteri şişeye bakıyor, yüzü düşüyor. Bu... istediğim şey değil.",
+            "nextId": "",
+            "outcome": "bad",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "mufettis_efea3fa4",
+            "kind": "end",
+            "speaker": "Müfettiş",
+            "text": "Dedektif: (İksiri içer; gözleri şaşılaşır, etraftaki mor hayalet partiküllerini takip etmeye başlar) \"AMAN TANRIM! Her şeyi görüyorum! Şehrin altındaki uyuşukluk salgınının arkasındaki görünmez gölge konseyini görüyorum!\"\n(Gözleri faltaşı gibi açılır, kontrolsüzce bağırmaya başlar) \"Bu arada geçen yılki kayıp elmasları da ben kendi kasama saklamıştım ama şu an önemi yok! Hey mor hayalet, dur kaçma, şehrin sırrını açıklayacaksın!\" (Hayaletleri kovalayarak sokağa fırlar)",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "mufettis_93fd7505",
+            "kind": "line",
+            "speaker": "Müfettiş",
+            "text": "Dedektif: \"Bu gece şehrin karanlık tünellerine iniyorum bu olayı çözse çözse kurnaz dedektif Joe çözer! Bana en gizli işaretleri bile gösterecek keskin bir algı ile karanlığa dalacak deli gibi bir cesaret ve enerji veren bir karışım yap. Gizli olsun, görev icabı.\"",
+            "nextId": "iksir_yapimi_5f391c52",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "mufettis_b15e1a74",
+            "kind": "end",
+            "speaker": "Müfettiş",
+            "text": "Dedektif: (İksiri içer; gözleri boşluktaki bir noktaya kilitlenir, yüzü mimiksizleşir) \"Resmen algım açıldı. Şu an arkanda duran üç adet görünmez şehir muhafızı hayaleti görüyorum.\"(Dümdüz bir sesle) \"Lütfen ruhsatlarınızı çıkarın. Sizinle sabaha kadar ifade tutanağı dolduracağız.\" (Boş duvarla konuşarak çıkar)",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "mufettis_b810a8eb",
+            "kind": "end",
+            "speaker": "Müfettiş",
+            "text": "Dedektif: (İksiri içer, şiddetli bir hapşırık krizine girer) \"HAPŞUU! Gözlerim yaşardı, burnum tıkandı! Bu halde bırak gizem çözmeyi kendi ayakkabımı bile göremem! Kafama sıçayım böyle bir yere neden güveniyorsam...",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "node_gaze0000",
+            "kind": "gazete",
+            "speaker": "",
+            "text": "",
+            "nextId": "node_end00000",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "gazete_olaysiz_yol",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "node_end00000",
+            "kind": "end",
+            "speaker": "",
+            "text": "",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        }
+    ]
+}
