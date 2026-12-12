@@ -21,8 +21,9 @@ namespace BGJ26.UI
     /// </summary>
     public sealed class BrewView : MonoBehaviour
     {
-        [Header("Panel root (toggled by Show/Hide)")]
-        [SerializeField] private GameObject _panelRoot;
+        [Header("Visibility")]
+        [Tooltip("Objects to hide during dialogue and show again when brewing. Leave the canvas itself out.")]
+        [SerializeField] private GameObject[] _hideOutsideBrewing = Array.Empty<GameObject>();
 
         [Header("Radar (scrying sphere)")]
         [SerializeField] private RectTransform _radar;
@@ -102,9 +103,9 @@ namespace BGJ26.UI
 
         private void Update()
         {
-            if (_debugWired && Input.GetKeyDown(KeyCode.F1)) ToggleDebug();
-
             if (_brew == null) return;
+
+            if (_debugWired && Input.GetKeyDown(KeyCode.F1)) ToggleDebug();
 
             if (!_alembic.IsHeld || !_brew.Bench.AlembicLoaded)
             {
@@ -165,8 +166,24 @@ namespace BGJ26.UI
             _brew.ResetCauldron();
         }
 
-        public void Show() { if (_wired) _panelRoot.SetActive(true); }
-        public void Hide() { if (_wired) _panelRoot.SetActive(false); }
+        public void Show() => SetBrewingObjectsActive(true);
+
+        public void Hide()
+        {
+            if (_brew != null)
+                _brew.Changed -= _changedHandler;
+            _brew = null;
+            _runtime = null;
+            _dripTimer = 0f;
+            SetBrewingObjectsActive(false);
+        }
+
+        private void SetBrewingObjectsActive(bool active)
+        {
+            if (!_wired) return;
+            foreach (var target in _hideOutsideBrewing)
+                if (target != null) target.SetActive(active);
+        }
 
         // ── Gesture handlers ──────────────────────────────────────────────────
 
@@ -224,7 +241,7 @@ namespace BGJ26.UI
                 btn.GetComponentInChildren<Text>().text = $"+ {herb.displayName}";
                 var img = btn.GetComponent<Image>();
                 if (img != null) img.color = ParseHex(herb.colorHex);
-                btn.onClick.AddListener(() => _brew.Drop(id));
+                btn.onClick.AddListener(() => _brew?.Drop(id));
                 _debugButtons.Add(btn.gameObject);
             }
 
@@ -239,13 +256,14 @@ namespace BGJ26.UI
                 var forceBtn = Instantiate(_debugActionButtonPrefab, _debugEmotionContainer);
                 forceBtn.GetComponentInChildren<Text>().text = $"→ {dispName} (tam isabet)";
                 forceBtn.onClick.AddListener(() =>
-                    _brew.ForceResult(new BrewResult(capturedId, 1f, BrewFlaw.None)));
+                    _brew?.ForceResult(new BrewResult(capturedId, 1f, BrewFlaw.None)));
                 _debugButtons.Add(forceBtn.gameObject);
 
                 var teleBtn = Instantiate(_debugActionButtonPrefab, _debugEmotionContainer);
                 teleBtn.GetComponentInChildren<Text>().text = $"→ Işınla ({dispName})";
                 teleBtn.onClick.AddListener(() =>
                 {
+                    if (_brew == null) return;
                     _brew.Sim.SetPositionForTest(centre);
                     OnChanged();
                 });
@@ -324,7 +342,6 @@ namespace BGJ26.UI
             var missing = new List<string>();
             void Need(UnityEngine.Object o, string name) { if (o == null) missing.Add(name); }
 
-            Need(_panelRoot, nameof(_panelRoot));
             Need(_radar, nameof(_radar));
             Need(_cursorKnob, nameof(_cursorKnob));
             Need(_bench, nameof(_bench));

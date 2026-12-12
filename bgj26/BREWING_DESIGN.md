@@ -22,6 +22,10 @@ Diyalog & Hedef Tespiti
 
 ## 2. Arayüz ve Mekanik Bileşenler
 
+`Canvas_Brewing` açık kalır. `Canvas_Brewing → BrewPanel` üzerindeki `BrewView`
+bileşeninde **Hide Outside Brewing** listesine diyalog sırasında gizlenecek
+nesneleri ekleyin. Listede olmayan nesnelerin görünürlüğü değiştirilmez.
+
 ### A. Duygu Haritası (Fal Küresi / Astrolabe UI)
 
 - **Koordinat sistemi:** merkez noktası `(0,0)` olan 2B dairesel radar düzlemi.
