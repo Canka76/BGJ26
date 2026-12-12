@@ -68,26 +68,39 @@ namespace BGJ26.Potion
                     float dist = Mathf.Lerp(minDist, maxDist, (float)rng.NextDouble());
                     Vector2 candidate = dir * dist;
 
-                    if (!ClearOfHerbRays(candidate, node.radius, config, t.baseRadius)) continue;
-
                     // Track the candidate with the largest worst-case clearance from any
                     // already-placed recipe circle, so a node that never finds a fully clear
                     // spot within the attempt budget still lands as far as possible from its
                     // neighbours instead of reverting to the static JSON fallback position.
-                    float clearance = MinClearance(candidate, node.radius, placed);
+                    float clearance = ClearOfHerbRays(candidate, node.radius, config, t.baseRadius)
+                        ? MinClearance(candidate, node.radius, placed)
+                        : float.NegativeInfinity;
+                    if (clearance > 0f)
+                    {
+                        found = true;
+                        best = candidate;
+                        break;
+                    }
                     if (clearance > bestClearance)
                     {
                         bestClearance = clearance;
                         best = candidate;
                     }
-                    if (clearance > 0f)
+                    // A valid recipe direction may only have room near the outer edge.
+                    // Keep that candidate as a fallback without replacing clear random samples.
+                    Vector2 outer = dir * maxDist;
+                    if (ClearOfHerbRays(outer, node.radius, config, t.baseRadius))
                     {
-                        found = true;
-                        break;
+                        float outerClearance = MinClearance(outer, node.radius, placed);
+                        if (outerClearance > bestClearance)
+                        {
+                            bestClearance = outerClearance;
+                            best = outer;
+                        }
                     }
                 }
 
-                if (!found)
+                if (!found && bestClearance <= 0f)
                     Debug.LogWarning($"[EmotionLayout] Could not find a fully clear spot for '{node.id}' after {MaxAttemptsPerNode} attempts; using the least-overlapping candidate found (clearance={bestClearance:F3}).");
 
                 node.x = best.x;

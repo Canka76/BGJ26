@@ -69,7 +69,11 @@ namespace BGJ26.Bench
         {
             var leaf = collision.collider.GetComponent<HerbLeaf>();
             if (leaf == null || !leaf.InMortar) return;
-            leaf.TakeHit();
+            float impulse = 0f;
+            for (int i = 0; i < collision.contactCount; i++)
+                impulse += collision.GetContact(i).normalImpulse;
+
+            leaf.TakeHit(impulse);
         }
     }
 }

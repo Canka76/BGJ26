@@ -20,6 +20,7 @@ namespace BGJ26.Bench
 
         private Rigidbody2D _body;
         private MortarBowl _bowl;
+        private Vector3 _restPosition;
         private float _tiltAccumX;
         private float _currentAngle;
         private Vector2 _localGrabOffset;
@@ -30,6 +31,7 @@ namespace BGJ26.Bench
         {
             _body = GetComponent<Rigidbody2D>();
             _bowl = GetComponent<MortarBowl>();
+            _restPosition = transform.position;
         }
 
         private void OnMouseDown()
