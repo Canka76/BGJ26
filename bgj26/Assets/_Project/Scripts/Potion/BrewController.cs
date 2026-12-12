@@ -80,7 +80,11 @@ namespace BGJ26.Potion
             foreach (var g in Bench.Grains)
             {
                 var herb = Config.Herb(g.HerbId);
-                if (herb == null) continue;
+                if (herb == null)
+                {
+                    Debug.LogWarning($"[BrewController] PourStep: unknown herb id '{g.HerbId}' in alembic — contribution skipped.");
+                    continue;
+                }
                 float grind = (g.IsGround ? Config.tuning.grindGround : Config.tuning.grindWhole) * g.Portion;
                 total += herb.Direction * grind;
             }
