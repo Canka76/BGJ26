@@ -22,6 +22,7 @@ namespace BGJ26.Bench
         private bool _held;
         private int _grabFrame;
         private Tween _rotationResetTween;
+        private readonly RaycastHit2D[] _mortarCastResults = new RaycastHit2D[4];
 
         private void Awake()
         {
@@ -51,13 +52,15 @@ namespace BGJ26.Bench
             // the transform; Z is the Rigidbody2D's own rotation, so it goes through
             // MoveRotation instead of being overwritten the next physics step.
             Vector3 startEuler = NormalizeEuler(transform.localEulerAngles);
+            Debug.Log($"[PestleHammer] TEMP DEBUG: grab startEuler={startEuler}"); // TODO remove once confirmed working
             _rotationResetTween = Tween.Custom(this, 0f, 1f, _rotationResetDuration, (self, t) =>
             {
                 Vector3 e = Vector3.LerpUnclamped(startEuler, Vector3.zero, t);
                 Vector3 cur = self.transform.localEulerAngles;
                 self.transform.localEulerAngles = new Vector3(e.x, e.y, cur.z);
                 self._body.MoveRotation(e.z);
-            }, Ease.OutQuad);
+            }, Ease.OutQuad).OnComplete(() =>
+                Debug.Log($"[PestleHammer] TEMP DEBUG: reset done, euler={transform.localEulerAngles}, bodyRotation={_body.rotation}")); // TODO remove
         }
 
         public void OnReleased()
@@ -96,7 +99,33 @@ namespace BGJ26.Bench
             if (!_held || BenchHand.Instance == null || _grip == null) return;
 
             Vector2 delta = BenchHand.Instance.CursorWorld - (Vector2)_grip.position;
-            _body.MovePosition(_body.position + delta);
+            _body.MovePosition(_body.position + ClampAgainstMortar(delta));
+        }
+
+        /// <summary>
+        /// Kinematic bodies are never stopped by Unity's own collision resolution
+        /// (that's what lets this body ignore gravity/collisions while held), so the
+        /// mortar being pinned Kinematic too wouldn't otherwise stop the pestle from
+        /// sweeping straight through it. Sweep-test our own grab collider along the
+        /// requested move and clip it at the mortar's surface instead.
+        /// </summary>
+        private Vector2 ClampAgainstMortar(Vector2 delta)
+        {
+            Collider2D mortar = MortarHandling.Instance != null ? MortarHandling.Instance.GrabCollider : null;
+            if (mortar == null || _grabCollider == null) return delta;
+
+            float distance = delta.magnitude;
+            if (distance <= 0f) return delta;
+
+            Vector2 direction = delta / distance;
+            int hitCount = _grabCollider.Cast(direction, ContactFilter2D.NoFilter(), _mortarCastResults, distance);
+            for (int i = 0; i < hitCount; i++)
+            {
+                if (_mortarCastResults[i].collider != mortar) continue;
+                float allowed = Mathf.Max(0f, _mortarCastResults[i].distance - 0.02f);
+                return direction * allowed;
+            }
+            return delta;
         }
 
         private void OnCollisionEnter2D(Collision2D collision)

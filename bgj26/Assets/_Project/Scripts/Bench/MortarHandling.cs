@@ -13,6 +13,11 @@ namespace BGJ26.Bench
     {
         public static MortarHandling Instance { get; private set; }
 
+        /// <summary>The mortar's solid body collider, for other grabbables (the pestle)
+        /// to sweep-test against — Kinematic bodies are never stopped by Unity's own
+        /// collision resolution, so anything Kinematic has to check this manually.</summary>
+        public Collider2D GrabCollider => _grabCollider;
+
         [SerializeField] private Collider2D _grabCollider;
         [SerializeField] private float _degreesPerPixel = 0.25f;
         [SerializeField] private float _maxTilt = 110f;
