@@ -1,11 +1,14 @@
 # Handoff — Story System (sprite/anim, iksir matching, new chapter, brew Serve gate)
 
-**Branch:** `feat/alembic-faucet-pouring` (pushed to `origin`, PR not yet opened)
+**Branch:** `feat/alembic-faucet-pouring` — **merged to `main` locally** (fast-forward,
+commit `601f7f1`), branch deleted. Not pushed to `origin` (no PR to open; `main` itself
+is 9 commits ahead of `origin/main` as of this merge — push `main` when ready).
 **Date:** 2026-12-12
 **Related branch (merged in):** `feat/musteri-tepkileri` — 7-task plan, each task reviewed,
-final whole-branch integration review done. Worktree at
-`.worktrees/feat-musteri-tepkileri` still exists; safe to remove once this branch is
-confirmed stable (not done yet — see "What is NOT yet done").
+final whole-branch integration review done; its commits are in `main` via the merge
+above. Worktree at `.worktrees/feat-musteri-tepkileri` still has uncommitted
+scaffold/script leftovers (not code) and was intentionally left in place — see
+"What is NOT yet done".
 
 ---
 
@@ -192,7 +195,9 @@ Resolves item 1 of "What is NOT yet done" (below) and a follow-up knob-overflow 
 4. Full interactive playtest of `customer_02_burokrat` end-to-end (dialogue → any real
    brewing phase, once added) hasn't been run by a human — only the smoke test
    (`main_board` fixture) and the Serve-gate spot-check above are confirmed.
-5. PR for `feat/alembic-faucet-pouring` → `main` not yet opened (branch is pushed).
+5. ~~PR for `feat/alembic-faucet-pouring` → `main`~~ — resolved: merged locally
+   (fast-forward, commit `601f7f1`), branch deleted. `main` is not pushed to
+   `origin` yet — do that when ready, no PR needed since it was a fast-forward.
 6. Full interactive confirmation that the randomized emotion knobs render inside
    the radar sprite in `Shop.unity`/`demo_Scene` hasn't been eye-balled by a
    human — only proven mathematically (Case J's `dist + radius <= mapRadius`
