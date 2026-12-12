@@ -3,9 +3,12 @@ using UnityEngine;
 namespace BGJ26.Bench
 {
     /// <summary>
-    /// Grab the mortar by clicking its body; while held, hold RMB and move the mouse to
-    /// tilt it opposite the drag. Past the opening threshold the sealed lid exposes the
-    /// mouth and loose contents pour out under ordinary physics.
+    /// Click the mortar's body to grab it (toggle). While held, moving the mouse drags
+    /// it around the bench; pressing LMB down and holding it switches to tilt mode
+    /// (position freezes, mouse X tilts the bowl) until released. A quick tap of LMB
+    /// instead — press and release faster than <see cref="_holdThreshold"/> — releases
+    /// the grab. Past the opening threshold the sealed lid exposes the mouth and loose
+    /// contents pour out under ordinary physics.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(MortarBowl))]
@@ -17,22 +20,22 @@ namespace BGJ26.Bench
         [SerializeField] private float _tiltOpensAt = 60f;
         [SerializeField] private float _springBackSpeed = 6f;
         [SerializeField] private float _followSpeed = 20f;
+        [SerializeField] private float _holdThreshold = 0.2f;
 
         private Rigidbody2D _body;
         private MortarBowl _bowl;
-        private Vector3 _restPosition;
         private float _tiltAccumX;
         private float _currentAngle;
         private Vector2 _localGrabOffset;
         private bool _held;
-        private int _grabFrame;
+        private bool _wasTilting;
+        private float _pressDownTime;
 
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
             _body.bodyType = RigidbodyType2D.Kinematic;
             _bowl = GetComponent<MortarBowl>();
-            _restPosition = transform.position;
         }
 
         private void OnMouseDown()
@@ -45,33 +48,49 @@ namespace BGJ26.Bench
         public void OnGrabbed()
         {
             _held = true;
-            _grabFrame = Time.frameCount;
+            _wasTilting = false;
+            _pressDownTime = Time.time;
             _tiltAccumX = 0f;
+
+            // Stop whatever free-fall drift it had and resume precise cursor tracking.
+            _body.bodyType = RigidbodyType2D.Kinematic;
+            _body.linearVelocity = Vector2.zero;
+            _body.angularVelocity = 0f;
+
             _localGrabOffset = ComputeLocalGrabOffset(_body.position, BenchHand.Instance.CursorWorld, _currentAngle);
         }
 
         public void OnReleased()
         {
             _held = false;
+
+            // No scripted spring-back to a rest position: let gravity take over, same
+            // as every other bench object. BenchRespawn is the only safety net now —
+            // it only fires if this actually leaves the table bounds.
+            _body.bodyType = RigidbodyType2D.Dynamic;
         }
+
+        /// <summary>True once LMB has been held past <see cref="_holdThreshold"/> without releasing.</summary>
+        private bool IsTilting => _held && Input.GetMouseButton(0) && Time.time - _pressDownTime >= _holdThreshold;
 
         private void Update()
         {
-            // OnMouseDown fires before Update, so GetMouseButtonDown(0) is still true
-            // the instant we were claimed; skip the release check on the grab frame.
-            if (_held && Time.frameCount != _grabFrame
-                && Input.GetMouseButtonDown(0) && !BenchHand.PointerOverUi)
+            if (!_held) return;
+
+            if (Input.GetMouseButtonUp(0))
             {
-                BenchHand.Instance.Release();
-                return;
+                bool wasQuickClick = Time.time - _pressDownTime < _holdThreshold;
+                if (wasQuickClick && !BenchHand.PointerOverUi)
+                {
+                    BenchHand.Instance.Release();
+                    return;
+                }
             }
 
-            if (_held && Input.GetMouseButton(1))
-            {
-                _tiltAccumX += Input.GetAxis("Mouse X") * 100f; // raw pixel-ish delta
-            }
+            bool tilting = IsTilting;
+            _tiltAccumX = tilting ? _tiltAccumX + Input.GetAxis("Mouse X") * 100f : 0f; // raw pixel-ish delta
 
-            float targetAngle = _held && Input.GetMouseButton(1)
+            float targetAngle = tilting
                 ? Mathf.Clamp(-_tiltAccumX * _degreesPerPixel, -_maxTilt, _maxTilt)
                 : 0f;
 
@@ -81,13 +100,26 @@ namespace BGJ26.Bench
 
         private void FixedUpdate()
         {
-            Vector2 targetPos = _held && BenchHand.Instance != null
-                ? ComputeDragTarget(BenchHand.Instance.CursorWorld, _localGrabOffset, _currentAngle)
-                : _restPosition;
+            if (!_held) return;
 
-            Vector2 next = Vector2.Lerp(_body.position, targetPos, 1f - Mathf.Exp(-_followSpeed * Time.fixedDeltaTime));
-            _body.MovePosition(next);
+            bool tilting = IsTilting;
+            if (!tilting)
+            {
+                if (_wasTilting)
+                {
+                    // Tilt gesture just ended: re-anchor to the cursor's current spot so
+                    // translation resumes smoothly instead of snapping to wherever the
+                    // cursor drifted to while position was frozen.
+                    _localGrabOffset = ComputeLocalGrabOffset(_body.position, BenchHand.Instance.CursorWorld, _currentAngle);
+                }
+
+                Vector2 targetPos = ComputeDragTarget(BenchHand.Instance.CursorWorld, _localGrabOffset, _currentAngle);
+                Vector2 next = Vector2.Lerp(_body.position, targetPos, 1f - Mathf.Exp(-_followSpeed * Time.fixedDeltaTime));
+                _body.MovePosition(next);
+            }
+
             _body.MoveRotation(_currentAngle);
+            _wasTilting = tilting;
         }
 
         /// <summary>
