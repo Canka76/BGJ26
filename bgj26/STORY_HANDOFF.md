@@ -122,9 +122,10 @@ reach them.
 `_brewing.json`'s 4 herbs now have real display names/colors from the designer's
 reference sheet: **Kızıl Kök** (red, `ejderha_nefesi`), **İnci Çiçeği** (cyan,
 `aglayan_sogut`), **Fısıltı Otu** (orange, `altin_defne`), **Siyah Gala** (purple,
-`gece_golgesi`). Internal `id`/`dirX`/`dirY` deliberately left unchanged (ids are
-hardcoded as string literals throughout `StorySmokeTest.cs`; dir vectors drive
-existing brewing math) — this was a `displayName`/`colorHex`-only rename.
+`gece_golgesi`). Internal `id`s deliberately left unchanged (hardcoded as string
+literals throughout `StorySmokeTest.cs`) — this was originally a
+`displayName`/`colorHex`-only rename. **`dirX`/`dirY` were later changed this
+session** (see section 7) — no longer "unchanged", see below.
 `WorldHerbJar`/`BenchStation`/`BrewView`'s F1 debug panel all read from config
 already, so no further component wiring was needed — except `WorldHerbJar`'s
 GameObject naming (`"WorldHerbJar_" + herbId` → now `+ displayName`), which was
@@ -132,14 +133,57 @@ still using the old internal id and confusing the Hierarchy view. Full
 positive/negative effect descriptions for each herb are documented in
 `DESIGNER_GUIDE.md` §4a.
 
+### 7. Randomized recipe layout for `kibir`/`korku`/`cesaret`/`uyumsuz` (commits
+   after `7d5f5ac`, this session)
+Resolves item 1 of "What is NOT yet done" (below) and a follow-up knob-overflow bug:
+
+- `EmotionNode` gained an optional `recipe: ["herbId", "herbId"]`. `kibir`→
+  Kızıl Kök+İnci Çiçeği, `korku`→Kızıl Kök+Siyah Gala, `cesaret`→Kızıl
+  Kök+Fısıltı Otu (matches the original burokrat dialogue text exactly), new
+  `uyumsuz`→Siyah Gala+İnci Çiçeği (wrong-combo result, routed to the existing
+  miss line in `customer_02_burokrat.json`).
+- İnci Çiçeği's and Siyah Gala's `dirX`/`dirY` moved off the cardinal axes
+  (−70°/170°) — all three success recipes share Kızıl Kök, so keeping the other
+  two on the opposite cardinal axes made two of the three unreachable/
+  overlapping. Smoke test Case H's `gece_golgesi` reference (bench FIFO only,
+  no position assertion) is unaffected; Cases A/B use `power_elixir`/
+  `wisdom_elixir`, which have no `recipe` and keep fixed positions.
+- New `EmotionLayout.Randomize(config, rng)`, called once from
+  `BrewController.Awake`: for each recipe, blends the two herb vectors at a
+  random weight ratio (`recipeMaxRatio`), samples a random distance, and
+  rejects candidates touching a herb's direction ray or another already-placed
+  recipe circle (200 attempts; falls back to the least-overlapping candidate
+  seen, not a static anchor). Result: the ratio that lands on each emotion
+  differs every session — no fixed knob positions to memorize.
+- **Bug fixed in the same session, found via user report (knobs rendering
+  outside the radar sprite):** the distance sampler only ever clamped to
+  `recipeMaxDist` (1.14), which did **not** reserve margin for the circle's
+  own radius (0.16) against `mapRadius` (1.2, the radar sprite's edge) — a
+  circle sampled near `recipeMaxDist` could render up to ~0.1 map units past
+  the sprite boundary. Root-caused via a standalone Python reproduction of the
+  placement algorithm (494/2000 sampled placements overflowed before the fix,
+  0/2000 after); fixed by clamping the sample's max distance to
+  `min(recipeMaxDist, mapRadius − node.radius)` in `EmotionLayout.Randomize`.
+  Smoke test Case J now asserts `dist + radius <= mapRadius` for every
+  recipe-driven emotion across 200 seeds — this is the regression test for
+  that bug; don't drop it if the layout algorithm changes.
+- `_brewing.json`'s `kibir`/`korku`/`cesaret`/`uyumsuz` radii trimmed to 0.16
+  (was 0.20–0.22) so 200 attempts reliably find a non-overlapping spot — all
+  three success recipes sharing Kızıl Kök gives them inherently overlapping
+  angular cones, verified empirically (see commit message / Case J).
+
 ---
 
 ## What is NOT yet done
-1. **~~Emotion mapping decision~~ — resolved (commit `ae081d7`)**: the three
-   success branches now map to `kibir`/`korku`/`cesaret` via a real `verdict`
-   node (see section 3 above). Still genuinely open: **which physical herb
-   combination produces each emotion** (not addressed by this commit), and
-   **making the Arcweave source match** so a re-import doesn't erase it.
+1. **~~Emotion mapping decision~~ — fully resolved (commits `ae081d7`, then this
+   session).** The three success branches map to `kibir`/`korku`/`cesaret` via a
+   real `verdict` node (section 3 above). **Which physical herb combination
+   produces each emotion is now defined** and matches the original dialogue
+   text exactly: Kızıl Kök+Fısıltı Otu → `cesaret`, Kızıl Kök+İnci Çiçeği →
+   `kibir`, Kızıl Kök+Siyah Gala → `korku`; a new `uyumsuz` emotion (Siyah
+   Gala+İnci Çiçeği) represents a wrong-combo result. See "7. Randomized
+   recipe layout" below. Still open: **making the Arcweave source match** so a
+   re-import doesn't erase the hand-edited brew/verdict node.
 2. ~~"İki alakasız şey" redundant~~ — no longer true: it's now the catch-all
    (`"*"`) route's target, actively used as the miss-reaction line.
 3. `CharacterStage._renderer` is unassigned in `Shop.unity` — no sprite atlas/character
@@ -149,6 +193,11 @@ positive/negative effect descriptions for each herb are documented in
    brewing phase, once added) hasn't been run by a human — only the smoke test
    (`main_board` fixture) and the Serve-gate spot-check above are confirmed.
 5. PR for `feat/alembic-faucet-pouring` → `main` not yet opened (branch is pushed).
+6. Full interactive confirmation that the randomized emotion knobs render inside
+   the radar sprite in `Shop.unity`/`demo_Scene` hasn't been eye-balled by a
+   human — only proven mathematically (Case J's `dist + radius <= mapRadius`
+   assertion, 200 seeds) and via console-clean play-mode checks that don't
+   reach the `Brewing` phase without manual dialogue clicks.
 
 ## Key invariants (do not break)
 - `Resources/Story/*.json` files starting with `_` are never treated as chapters.
@@ -160,3 +209,11 @@ positive/negative effect descriptions for each herb are documented in
   shares the same reset) — never skip this ordering.
 - Brewing's `Resolve()` must stay side-effect-free (UI gating depends on being able to
   call it every frame/event without consuming simulation state).
+- A recipe-driven `EmotionNode`'s sampled distance must never exceed
+  `mapRadius − node.radius` — the circle's edge, not just its centre, has to
+  stay inside the radar sprite. Don't clamp only to `recipeMaxDist`; that was
+  exactly the overflow bug fixed this session (section 7).
+- Every `EmotionLayout` retry budget/radius change must be re-checked against
+  smoke test Case J (200 seeds) before assuming it still avoids overlap — the
+  three success recipes share Kızıl Kök, so their angular cones are close by
+  construction and failures only show up probabilistically.

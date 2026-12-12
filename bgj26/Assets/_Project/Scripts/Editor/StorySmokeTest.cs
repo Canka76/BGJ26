@@ -541,8 +541,9 @@ namespace BGJ26.Editor
             // ===================================================================
             // Case J — EmotionLayout randomization invariants. Every recipe-driven
             // emotion must land within [recipeMinDist, recipeMaxDist] of the origin,
-            // clear of every herb's direction ray, and clear of every other recipe
-            // circle, for many independent seeds.
+            // with its own circle fully inside the map disk (mapRadius — the radar
+            // sprite's edge), clear of every herb's direction ray, and clear of every
+            // other recipe circle, for many independent seeds.
             // ===================================================================
             transcript.Add("--- Case J: emotion layout randomization ---");
             {
@@ -565,6 +566,13 @@ namespace BGJ26.Editor
                         {
                             okJ = false;
                             badDetail = $"seed {seed}: '{node.id}' dist={dist:F4} outside [{t.recipeMinDist:F4},{t.recipeMaxDist:F4}]";
+                            break;
+                        }
+
+                        if (dist + node.radius > t.mapRadius + 1e-3f)
+                        {
+                            okJ = false;
+                            badDetail = $"seed {seed}: '{node.id}' edge at dist+radius={dist + node.radius:F4} exceeds mapRadius={t.mapRadius:F4}";
                             break;
                         }
 

@@ -29,6 +29,12 @@ namespace BGJ26.Potion
                 float bestClearance = float.NegativeInfinity;
                 bool found = false;
 
+                // The circle's own radius must stay inside the map disk (mapRadius) — the
+                // radar sprite's edge — so a sample can never place the far side of the
+                // knob past the parent sprite's boundary.
+                float maxDist = Mathf.Min(t.recipeMaxDist, t.mapRadius - node.radius);
+                float minDist = Mathf.Min(t.recipeMinDist, maxDist);
+
                 for (int attempt = 0; attempt < MaxAttemptsPerNode; attempt++)
                 {
                     Vector2 dir = Vector2.zero;
@@ -46,7 +52,7 @@ namespace BGJ26.Potion
                     if (dir.sqrMagnitude < 1e-8f) continue;
                     dir.Normalize();
 
-                    float dist = Mathf.Lerp(t.recipeMinDist, t.recipeMaxDist, (float)rng.NextDouble());
+                    float dist = Mathf.Lerp(minDist, maxDist, (float)rng.NextDouble());
                     Vector2 candidate = dir * dist;
 
                     if (!ClearOfHerbRays(candidate, node.radius, config, t.baseRadius)) continue;

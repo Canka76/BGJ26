@@ -56,11 +56,14 @@ bir **tarif** (`recipe: ["bitki_id", "bitki_id"]`) taşıyor. Her oturum başın
 
 1. Tarifteki iki bitkinin yönünü rastgele bir ağırlıkla (`1x`–`recipeMaxRatio`)
    karıştırıp birleşik bir yön bulur,
-2. O yönde, merkeze `recipeMinDist`–`recipeMaxDist` arası rastgele bir mesafede
-   bir nokta dener,
+2. O yönde, merkeze `recipeMinDist`–`min(recipeMaxDist, mapRadius − radius)` arası
+   rastgele bir mesafede bir nokta dener — üst sınır dairenin kendi yarıçapını
+   düşer, yoksa daire radar spritetının dışına taşabilir (bu tam olarak yaşanmış
+   bir bug'du: `recipeMaxDist` tek başına `mapRadius`'tan küçük olsa da, dairenin
+   kendi yarıçapı eklenince dış kenar haritanın dışına çıkıyordu),
 3. Noktayı hiçbir bitkinin ışınına ve daha önce yerleştirilmiş başka bir tarif
-   dairesine değmeyecek şekilde kabul eder (64 deneme; bulamazsa son denemeyi
-   kullanıp uyarı basar).
+   dairesine değmeyecek şekilde kabul eder (200 deneme; bulamazsa en az çakışan
+   adayı kullanıp uyarı basar).
 
 Sonuç: **aynı iki bitkiyle her oynanışta farklı bir oran** hedefe ulaştırır —
 knoblar sabit bir noktada değil. `ofke`/`keder`/`sucluluk` ve demo sabitleri
@@ -68,8 +71,8 @@ knoblar sabit bir noktada değil. `ofke`/`keder`/`sucluluk` ve demo sabitleri
 kalır. Dört bitkinin **tamamına** bir tarif karşılık gelir — `uyumsuz`
 (Siyah Gala + İnci Çiçeği) "yanlış/alakasız karışım" sonucunu temsil eder; o
 dairenin dışında kalan her şey zaten mevcut miss/catch-all yoluna düşer.
-Smoke test Case J, 200 tohum boyunca bu üç kuralı (mesafe aralığı, ışın
-çakışmaması) doğrular.
+Smoke test Case J, 200 tohum boyunca dört kuralı (mesafe aralığı, haritanın
+içinde kalma, ışın çakışmaması, daire çakışmaması) doğrular.
 
 ### C. Havan ve Öğütme (Vektör Çarpanı)
 
