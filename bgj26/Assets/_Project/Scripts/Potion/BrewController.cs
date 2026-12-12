@@ -32,7 +32,6 @@ namespace BGJ26.Potion
         private void Awake()
         {
             Config = StoryDatabase.LoadBrewConfig();
-            EmotionLayout.Randomize(Config, new System.Random());
             Sim = new BrewSimulation(Config);
             Bench = new BrewBench();
             CurrentGrind = Config.tuning.grindWhole;

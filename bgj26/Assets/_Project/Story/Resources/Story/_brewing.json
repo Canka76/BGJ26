@@ -7,7 +7,16 @@
     { "id": "kibir",    "displayName": "Kibir",    "x":  0.55, "y": -0.35, "radius": 0.16, "recipe": ["ejderha_nefesi", "aglayan_sogut"] },
     { "id": "korku",    "displayName": "Korku",    "x": -0.70, "y":  0.35, "radius": 0.16, "recipe": ["ejderha_nefesi", "gece_golgesi"] },
     { "id": "cesaret",  "displayName": "Cesaret",  "x":  0.45, "y":  0.45, "radius": 0.16, "recipe": ["ejderha_nefesi", "altin_defne"] },
-    { "id": "uyumsuz",  "displayName": "Uyumsuz Karışım", "x": -0.80, "y": -0.60, "radius": 0.16, "recipe": ["gece_golgesi", "aglayan_sogut"] },
+    { "id": "uyumsuz",  "displayName": "Uyumsuz Karışım", "x": -0.80, "y": -0.60, "radius": 0.16, "catchAll": true },
+
+    { "id": "huzur",    "displayName": "Huzur",    "x":  0.20, "y": -0.70, "radius": 0.16, "recipe": ["aglayan_sogut", "gece_golgesi"] },
+    { "id": "dalgin",   "displayName": "Dalgın",   "x":  0.75, "y": -0.20, "radius": 0.16, "recipe": ["aglayan_sogut", "altin_defne"] },
+    { "id": "apati",    "displayName": "Apati",    "x": -0.30, "y":  0.70, "radius": 0.16, "recipe": ["gece_golgesi", "altin_defne"] },
+
+    { "id": "karisik_aristokrat", "displayName": "Karışık (Aristokrat)", "x":  0.10, "y":  0.90, "radius": 0.16, "catchAll": true },
+    { "id": "karisik_dedektif1a", "displayName": "Karışık (Eski Dedektif - taş gibi)", "x": -0.95, "y":  0.10, "radius": 0.16, "catchAll": true },
+    { "id": "karisik_dedektif1b", "displayName": "Karışık (Eski Dedektif - diğer)",     "x":  0.95, "y": -0.60, "radius": 0.16, "catchAll": true },
+    { "id": "karisik_dedektif2",  "displayName": "Karışık (Dedektif)",                  "x": -0.55, "y": -0.90, "radius": 0.16, "catchAll": true },
 
     { "id": "power_elixir",  "displayName": "Güç (geçici)",      "x":  0.45, "y":  0.45, "radius": 0.22 },
     { "id": "wisdom_elixir", "displayName": "Bilgelik (geçici)", "x": -0.45, "y": -0.45, "radius": 0.22 }

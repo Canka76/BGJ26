@@ -21,6 +21,13 @@ namespace BGJ26.Potion
         /// </summary>
         public string[] recipe;
 
+        /// <summary>
+        /// True for the one "remaining choices" knob per brewing session: placed in
+        /// whatever angular gap the recipe-driven circles leave open, not tied to
+        /// any herb pair. Never combine with <see cref="recipe"/> in content.
+        /// </summary>
+        public bool catchAll;
+
         public Vector2 Centre => new Vector2(x, y);
 
         public bool HasRecipe => recipe != null && recipe.Length > 0;

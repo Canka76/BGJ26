@@ -1,3 +1,117 @@
+# Handoff — Catch-all emotion knob, Gazete day-openers, 3-day story import
+
+**Branch:** `feat/mortar-crush-feel` (uncommitted work from this session added on top).
+**Date:** 2026-12-12 (later session, same day as the handoff below).
+**Spec/plan:** `docs/superpowers/specs/2026-12-12-catchall-emotion-knob-design.md`,
+`docs/superpowers/plans/2026-12-12-catchall-emotion-knob-plan.md`.
+
+---
+
+## What changed this session
+
+### 1. Catch-all ("remaining choices") emotion knob
+`EmotionNode.catchAll` (bool) — an alternative to `recipe` for a knob that represents
+"none of the real targets" rather than one specific wrong herb combo. `EmotionLayout.
+Randomize` now runs two passes: recipe-driven nodes as before, then `catchAll` nodes
+placed in the **largest open angular gap** left by the already-placed circles (search
+across the gap + distance, same best-clearance-fallback pattern as the recipe pass —
+never a single untried midpoint sample). `uyumsuz` converted from a fixed
+`recipe: [gece_golgesi, aglayan_sogut]` knob to `catchAll: true`.
+
+**Load-bearing fix found mid-session:** `EmotionLayout.Randomize` used to run **once**,
+over every emotion in `_brewing.json` at once, in `BrewController.Awake()`. That was
+fine with 4 emotions (one chapter). With 3 chapters' worth of emotions (11 total) it
+overlapped on ~25% of seeds. Fixed by scoping `Randomize` to the **current chapter's
+own `targetEmotions`** (new `onlyIds` parameter), called from `BrewView.Setup()` per
+brewing session instead of once at game start. **Never reintroduce a single
+game-wide Randomize call** — every chapter's circles must only ever compete for space
+with that same chapter's own circles. Case J (smoke test) now tests exactly this way:
+per brew node, not all emotions at once.
+
+### 2. Gazete (newspaper) full-screen node
+New `NodeKind.Gazete` + `StoryNode.gazete` (sprite id). `#gazete:<ad>` tag (same
+pattern as `#sprite:`/`#anim:`) — must be the element's only tag-kind, exactly 1
+output. `DialogueView` shows a full-screen `Image` (sprite looked up by name from
+`Resources/Newspapers/*.png`, same lookup pattern as `CharacterStage`'s
+`Resources/Characters`) + a small "Geçmek için tıklayın →" hint + an invisible
+full-screen tap-catcher button wired to the same `OnAdvance` event as the normal
+Continue button. **No TextMeshPro** — project doesn't use TMP anywhere, reused the
+existing legacy-`Text`/`UiFactory` convention instead. **`Resources/Newspapers/` is
+currently empty** — every `#gazete:<ad>` fails `Validate Story` with "unknown gazete
+sprite" until the designer delivers the PNGs. `DialogueView.ShowGazete` disables the
+`Image` component when the sprite is missing (`enabled = false`) instead of showing a
+blank white uGUI quad — expected/intentional until the art lands, not a bug.
+
+### 3. Day-to-day branching without a visible "choice"
+`DialogueRuntime.Enter`: a `choice` node whose flags resolve to **exactly one visible
+option, and that option's text is empty/whitespace**, auto-resolves (`GoTo`) without
+ever rendering a button. This is specifically for **technical flag-gate** elements —
+e.g. "which of two newspapers opens today" based on yesterday's brew result — authored
+in Arcweave as a plain 2-output element whose connection labels are *only*
+`#if:<flag>`/`#ifnot:<flag>` (no other text). **A real single-choice content node
+(non-empty choice text) is untouched** and still renders normally — this was a real
+regression caught mid-session (`main_board.json`'s `hayir_53757d14`/
+`ama_neden_dc7f8033`) and the text-emptiness check is what fixes it. Don't widen the
+auto-resolve condition to "exactly one visible choice" alone again.
+
+### 4. Two new chapters imported: `customer_03_aristokrat`, `customer_04_dedektif`
+Alongside `customer_02_burokrat` (unchanged content, now additionally carries
+`uyumsuz` in its brew node's `targetEmotions`). Raw Arcweave export needed **heavy
+hand-patching** before it would import — see
+`Assets/_Project/Story/ArcweaveExports/README.md` for the full list (customId
+placeholders, missing `#order:`, brew branches tagged with Arcweave component-mention
+labels or left untagged instead of `#iksir:<id>`, a day-3 branch wired with Arcweave's
+**native** Branch/Condition feature instead of our tags, four endings only reachable
+through Arcweave **Jumper** shortcuts across board boundaries — which our per-chapter
+`nextId` model can't follow, so those became proper `#end:` leaves in their own
+chapter instead). **The hand-patched export lives in the repo now**
+(`Assets/_Project/Story/ArcweaveExports/2026-12-12-tagged.json`) specifically because
+none of these fixes exist in the live Arcweave project — **a fresh re-export and
+import will silently lose every one of them and fail the same way again.**
+
+New `_brewing.json` emotions: real — `huzur`, `dalgin`, `apati`; catch-all —
+`karisik_aristokrat`, `karisik_dedektif1a`, `karisik_dedektif1b`, `karisik_dedektif2`.
+`kibir`/`cesaret` reused across chapters (same physical herb pair → same emotion id,
+regardless of which chapter's dialogue it routes to).
+
+## What is NOT yet done / needs designer input
+
+1. **`Resources/Newspapers/*.png` don't exist.** 5 gazete ids need art:
+   `gazete_intihar_son`, `gazete_olaysiz_yol`, `gazete_normal_akis`,
+   `gazete_basarisiz_iksir`, plus one new one (`gazete_olaysiz_yol` reused — see
+   item 3 in the ArcweaveExports README re: `emekli_mufettis_8a273ba0`).
+2. **Aristokrat's outcome tiers are our call, not the designer's confirmed intent:**
+   "Doğru iksir" → `good`, both "yarısı doğru" → `neutral`, "yanlış iksir" → `bad`.
+   Flag for confirmation before relying on `FinalOutcome` for anything else.
+3. **Burokrat's gazete mapping is intentionally counter-intuitive, verified against
+   the designer's own jumper wiring, not guessed:** bad/no-confession → "Gazete
+   (Olaysız yol)"; good/confession-that-exposes-corruption → "Gazete (İntihar son)".
+   Don't "fix" this polarity without re-checking
+   `Assets/_Project/Story/ArcweaveExports/README.md`.
+4. Full interactive playtest of `customer_03_aristokrat`/`customer_04_dedektif`
+   end-to-end hasn't been run by a human — only `Validate Story`/`Run Story Smoke
+   Test` pass (gazete sprite warnings aside).
+5. `CharacterStage._renderer` still unassigned in `Shop.unity` (pre-existing, not
+   touched this session).
+6. **`Shop.unity` (the actual build scene) has no `BrewView`/brewing UI at all** —
+   found earlier this session, not yet fixed. Everything playable so far has been
+   verified in `demo_Scene.unity`.
+
+## Key invariants (do not break)
+
+- `EmotionLayout.Randomize` must only ever be called scoped to one chapter's own
+  `targetEmotions` (the `onlyIds` parameter) — never game-wide across every chapter's
+  emotions at once (section 1 above).
+- `DialogueRuntime`'s choice-auto-resolve only fires on a textless, single-visible
+  option — never widen it to "any single visible choice" (section 3 above).
+- A chapter's `nextId`/route/choice targets must stay inside its own `StoryDoc` —
+  there is no cross-chapter `nextId` resolution; day-to-day transitions are chapter
+  `requireFlags`/`forbidFlags` plus a flag-gated entry gate, not a literal jump.
+- Don't re-import `Assets/_Project/Story/ArcweaveExports/2026-12-12-tagged.json`'s
+  source project without re-applying its fixes (see that folder's `README.md`).
+
+---
+
 # Handoff — Story System (sprite/anim, iksir matching, new chapter, brew Serve gate)
 
 **Branch:** `feat/alembic-faucet-pouring` — **merged to `main` locally** (fast-forward,
@@ -91,6 +205,10 @@ before the next re-export/import. Which physical herb combination (Kızıl Kök 
 emotions is **not** defined anywhere yet — that's pure brewing-math/physical
 play, independent of this verdict wiring.
 
+**Update: this is now resolved — see the newer handoff section above.** The
+designer did add real tags in Arcweave, and the hand-authored structure here was
+superseded by a fresh, correctly-tagged import this session.
+
 ### 4. Demo/fixture chapter isolated from gameplay
 `main_board.json` (the original canonical demo chapter, hardcoded against by
 `StorySmokeTest.cs`) was **moved from `Resources/Story/` to
@@ -145,6 +263,8 @@ Resolves item 1 of "What is NOT yet done" (below) and a follow-up knob-overflow 
   Kök+Fısıltı Otu (matches the original burokrat dialogue text exactly), new
   `uyumsuz`→Siyah Gala+İnci Çiçeği (wrong-combo result, routed to the existing
   miss line in `customer_02_burokrat.json`).
+  **Update: `uyumsuz` no longer has a `recipe` — see the newer handoff section
+  above (`catchAll: true` instead).**
 - İnci Çiçeği's and Siyah Gala's `dirX`/`dirY` moved off the cardinal axes
   (−70°/170°) — all three success recipes share Kızıl Kök, so keeping the other
   two on the opposite cardinal axes made two of the three unreachable/
@@ -158,6 +278,8 @@ Resolves item 1 of "What is NOT yet done" (below) and a follow-up knob-overflow 
   recipe circle (200 attempts; falls back to the least-overlapping candidate
   seen, not a static anchor). Result: the ratio that lands on each emotion
   differs every session — no fixed knob positions to memorize.
+  **Update: `Randomize` is no longer called once from `BrewController.Awake` —
+  see the newer handoff section above (per-chapter scoping fix).**
 - **Bug fixed in the same session, found via user report (knobs rendering
   outside the radar sprite):** the distance sampler only ever clamped to
   `recipeMaxDist` (1.14), which did **not** reserve margin for the circle's
@@ -182,11 +304,11 @@ Resolves item 1 of "What is NOT yet done" (below) and a follow-up knob-overflow 
    session).** The three success branches map to `kibir`/`korku`/`cesaret` via a
    real `verdict` node (section 3 above). **Which physical herb combination
    produces each emotion is now defined** and matches the original dialogue
-   text exactly: Kızıl Kök+Fısıltı Otu → `cesaret`, Kızıl Kök+İnci Çiçeği →
-   `kibir`, Kızıl Kök+Siyah Gala → `korku`; a new `uyumsuz` emotion (Siyah
-   Gala+İnci Çiçeği) represents a wrong-combo result. See "7. Randomized
-   recipe layout" below. Still open: **making the Arcweave source match** so a
-   re-import doesn't erase the hand-edited brew/verdict node.
+   text exactly: Kızıl Kök+Fısıltı Otu → cesaret, Kızıl Kök+İnci
+   Çiçeği → kibir, Kızıl Kök+Siyah Gala → korku, Siyah Gala+İnci Çiçeği →
+   uyumsuz (bkz. `BREWING_DESIGN.md` §2B2). Tutturulacak tam konum her oynanışta
+   rastgele değişir — oyuncu doğru çifti bulmalı, ama sabit bir noktaya
+   ezberle gidemez.
 2. ~~"İki alakasız şey" redundant~~ — no longer true: it's now the catch-all
    (`"*"`) route's target, actively used as the miss-reaction line.
 3. `CharacterStage._renderer` is unassigned in `Shop.unity` — no sprite atlas/character

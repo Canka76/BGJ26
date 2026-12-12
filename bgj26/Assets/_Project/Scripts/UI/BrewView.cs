@@ -138,6 +138,12 @@ namespace BGJ26.UI
             var config = brew.Config;
             var tuning = config.tuning;
 
+            // Randomize only this chapter's own target emotions' positions — chapters never
+            // show each other's circles at once, so scoping the layout avoids unrelated
+            // chapters' recipes/catch-alls fighting over the same map space (see
+            // EmotionLayout.Randomize).
+            BGJ26.Potion.EmotionLayout.Randomize(config, new System.Random(), runtime.CurrentTargetEmotions);
+
             _bench.Setup(brew, config);
             if (_contentWired) RebuildEmotionKnobs(config, runtime.CurrentTargetEmotions, tuning);
             if (_debugWired) RebuildDebugButtons(config, runtime.CurrentTargetEmotions);
