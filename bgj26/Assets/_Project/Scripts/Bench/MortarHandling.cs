@@ -29,7 +29,6 @@ namespace BGJ26.Bench
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
-            _body.bodyType = RigidbodyType2D.Kinematic;
             _bowl = GetComponent<MortarBowl>();
         }
 
