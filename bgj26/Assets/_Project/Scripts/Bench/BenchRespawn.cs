@@ -4,14 +4,13 @@ namespace BGJ26.Bench
 {
     /// <summary>
     /// Returns an object to its rest transform when it touches a killzone trigger, or
-    /// — if a ground collider is assigned — after it spends <see cref="_airborneDelay"/>
-    /// seconds off the ground while not held (e.g. the mortar flying off the table).
+    /// after it spends <see cref="_airborneDelay"/> seconds not touching anything while
+    /// not held (e.g. the mortar flying off the table).
     /// </summary>
     public sealed class BenchRespawn : MonoBehaviour
     {
         private const string KillzoneTag = "Killzone";
 
-        [SerializeField] private Collider2D _groundCollider;
         [SerializeField] private float _airborneDelay = 5f;
 
         private Vector3 _restPosition;
@@ -30,11 +29,11 @@ namespace BGJ26.Bench
 
         private void Update()
         {
-            if (_groundCollider == null || _body == null) return;
+            if (_body == null) return;
 
             bool held = _grabbable != null && BenchHand.Instance != null
                 && ReferenceEquals(BenchHand.Instance.Current, _grabbable);
-            if (held || _body.IsTouching(_groundCollider))
+            if (held || _body.IsTouchingLayers())
             {
                 _airborneTime = 0f;
                 return;
