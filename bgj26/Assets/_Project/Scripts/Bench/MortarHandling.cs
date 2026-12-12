@@ -78,12 +78,13 @@ namespace BGJ26.Bench
 
         private void FixedUpdate()
         {
-            // No bodyType toggling and no spring-back to a rest position: the mortar
-            // stays exactly wherever it's let go (there's no floor collider in this
-            // scene for a Dynamic body to settle on, so switching to Dynamic here just
-            // free-falls it until BenchRespawn's bounds check teleports it home every
-            // time). BenchRespawn (on the Mortar GameObject) is the only thing that
-            // ever moves it once released, and only if it actually leaves the table.
+            // The body stays Dynamic: MovePosition/MoveRotation drive it while held
+            // (overriding gravity each step), and once released it free-falls under
+            // ordinary physics — there's no floor collider in this scene for it to
+            // settle on, so it keeps falling until BenchRespawn's bounds check
+            // teleports it home. BenchRespawn (on the Mortar GameObject) is the only
+            // thing that ever moves it once released, and only if it actually leaves
+            // the table.
             if (!_held) return;
 
             Vector2 targetPos = ComputeDragTarget(BenchHand.Instance.CursorWorld, _localGrabOffset, _currentAngle);
