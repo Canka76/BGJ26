@@ -122,5 +122,14 @@ namespace BGJ26.UI
             layout.childForceExpandHeight = false;
             return layout;
         }
+
+        /// <summary>Sets min/flexible height and flexible width 1 on a layout child.</summary>
+        public static void AddLayoutElement(GameObject go, float minHeight, float flexibleHeight)
+        {
+            var le = go.AddComponent<LayoutElement>();
+            le.minHeight      = minHeight;
+            le.flexibleHeight = flexibleHeight;
+            le.flexibleWidth  = 1f;
+        }
     }
 }

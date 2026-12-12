@@ -30,8 +30,8 @@ namespace BGJ26.Bench
 
         private void OnMouseDown()
         {
-            Debug.Log($"[AlembicFaucet] OnMouseDown: pointerOverUi={BenchHand.PointerOverUi}, brew={(_brew != null)}, loaded={(_brew != null && _brew.Bench.AlembicLoaded)}, pool={(_pool != null)}");
-            if (BenchHand.PointerOverUi) return;
+            Debug.Log($"[AlembicFaucet] OnMouseDown: pointerOverUi={BenchHand.Blocked}, brew={(_brew != null)}, loaded={(_brew != null && _brew.Bench.AlembicLoaded)}, pool={(_pool != null)}");
+            if (BenchHand.Blocked) return;
             _pouring = true;
             _timer = 0f;
         }

@@ -29,6 +29,15 @@ namespace BGJ26.Bench
             if (_lid != null) _lid.enabled = !open;
         }
 
+        /// <summary>Forgets every tracked leaf. The bench reset despawns the leaves themselves,
+        /// so OnTriggerExit2D will never fire for them.</summary>
+        public void ClearContents()
+        {
+            foreach (var leaf in _contents)
+                if (leaf != null) leaf.InMortar = false;
+            _contents.Clear();
+        }
+
         private void FixedUpdate()
         {
             if (LidOpen || _interiorTrigger == null) return;

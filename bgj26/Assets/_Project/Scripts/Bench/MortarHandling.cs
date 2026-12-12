@@ -36,7 +36,7 @@ namespace BGJ26.Bench
 
         private void OnMouseDown()
         {
-            if (BenchHand.PointerOverUi) return;
+            if (BenchHand.Blocked) return;
             if (BenchHand.Instance == null || BenchHand.Instance.State != HandState.Empty) return;
             BenchHand.Instance.TryClaim(HandState.HoldingMortar, this);
         }
@@ -53,12 +53,29 @@ namespace BGJ26.Bench
             _held = false;
         }
 
+        /// <summary>Snaps the mortar back to its spawn pose and clears any in-progress tilt.
+        /// Sets the transform directly as well as the body: this runs while Time.timeScale is 0,
+        /// so FixedUpdate's MovePosition will not apply before the player sees the result.</summary>
+        public void ResetToRest()
+        {
+            _held = false;
+            _tiltAccumX = 0f;
+            _currentAngle = 0f;
+            _bowl.SetLidOpen(false);
+            _body.position = _restPosition;
+            _body.rotation = 0f;
+            transform.position = _restPosition;
+            transform.rotation = Quaternion.identity;
+        }
+
         private void Update()
         {
+            if (BenchHand.InputLocked) return;
+
             // OnMouseDown fires before Update, so GetMouseButtonDown(0) is still true
             // the instant we were claimed; skip the release check on the grab frame.
             if (_held && Time.frameCount != _grabFrame
-                && Input.GetMouseButtonDown(0) && !BenchHand.PointerOverUi)
+                && Input.GetMouseButtonDown(0) && !BenchHand.Blocked)
             {
                 BenchHand.Instance.Release();
                 return;
