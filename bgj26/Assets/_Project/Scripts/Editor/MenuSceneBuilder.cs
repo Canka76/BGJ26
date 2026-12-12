@@ -1,5 +1,4 @@
 using System.IO;
-using BGJ26.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -43,9 +42,9 @@ namespace BGJ26.Editor
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<StandaloneInputModule>();
 
-            // --- StartMenu GameObject; StartMenuView builds its own canvas at runtime ---
+            // --- StartMenu GameObject; hand-place the canvas/header/buttons here, then add
+            //     StartMenuView and wire its fields in the Inspector. ---
             var menuGo = new GameObject("StartMenu");
-            menuGo.AddComponent<StartMenuView>();
 
             // --- Save scene ---
             EditorSceneManager.SaveScene(scene, ScenePath);

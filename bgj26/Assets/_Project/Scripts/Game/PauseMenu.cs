@@ -1,5 +1,6 @@
 using BGJ26.Bench;
 using BGJ26.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -8,19 +9,30 @@ namespace BGJ26.Game
 {
     /// <summary>
     /// Modal in-game pause menu: Resume, phase-sensitive Reset, and Back to Menu (the latter
-    /// two gated by the shared confirm prompt). Zero inspector wiring — resolves its
-    /// collaborators via FindFirstObjectByType, same pattern ShopLoop itself uses.
+    /// two gated by the shared confirm prompt), plus a persistent "Duraklat" icon that opens it
+    /// without Esc. Hand-placed in the scene — this script only wires the buttons and owns the
+    /// pause/reset/resume logic; the canvas, icon, panel, and buttons are built and styled in
+    /// the Editor. ShopLoop/BenchStation are still resolved via FindFirstObjectByType.
+    ///
+    /// This component must sit on an always-active object, never on `_content` — `_content`
+    /// must already be saved inactive in the scene. If the component lived on `_content`
+    /// itself, Awake (and Esc/icon handling) would never run while it starts inactive.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
         [SerializeField] private KeyCode _toggleKey = KeyCode.Escape;
 
+        [SerializeField] private Button _iconButton;
+        [SerializeField] private GameObject _content;
+        [SerializeField] private Button _resumeButton;
+        [SerializeField] private Button _resetButton;
+        [SerializeField] private TMP_Text _resetLabel;
+        [SerializeField] private Button _menuButton;
+        [SerializeField] private ConfirmDialog _confirm;
+        [SerializeField] private BookView _book;
+
         private ShopLoop _loop;
         private BenchStation _bench;
-        private Canvas _canvas;
-        private ConfirmDialog _confirm;
-        private Button _resetButton;
-        private Text _resetLabel;
 
         public bool IsPaused { get; private set; }
 
@@ -29,49 +41,25 @@ namespace BGJ26.Game
             _loop  = FindFirstObjectByType<ShopLoop>(FindObjectsInactive.Include);
             _bench = FindFirstObjectByType<BenchStation>(FindObjectsInactive.Include);
 
-            _canvas = UiFactory.CreateCanvas("PauseCanvas", new Vector2(1920f, 1080f));
-            _canvas.sortingOrder = 1000;
-            var root = _canvas.transform;
+            // The icon's canvas may draw above the book's (sorting order, not screen coverage),
+            // so a click can still land on it while the book is open — gate it explicitly
+            // rather than relying on z-order the way the icon-vs-content covering already does.
+            _iconButton.onClick.AddListener(() =>
+            {
+                if (!IsPaused && (_book == null || !_book.IsOpen)) Pause();
+            });
 
-            var dimGo = UiFactory.CreatePanel(root, "Dim", Vector2.zero, Vector2.one);
-            var dimImg = dimGo.AddComponent<Image>();
-            dimImg.color = new Color(0f, 0f, 0f, 0.65f);
-            dimImg.raycastTarget = true;
-
-            var buttons = UiFactory.CreateVLayout(root, "Buttons", 16f);
-            var brt = buttons.GetComponent<RectTransform>();
-            brt.anchorMin = new Vector2(0.5f, 0.5f);
-            brt.anchorMax = new Vector2(0.5f, 0.5f);
-            brt.pivot = new Vector2(0.5f, 0.5f);
-            brt.sizeDelta = new Vector2(420f, 240f);
-            brt.anchoredPosition = Vector2.zero;
-            buttons.childAlignment = TextAnchor.MiddleCenter;
-            buttons.childForceExpandWidth = true;
-
-            var resumeButton = UiFactory.CreateButton(buttons.transform, "ResumeButton", "Devam Et", 22);
-            UiFactory.AddLayoutElement(resumeButton.gameObject, minHeight: 64f, flexibleHeight: 0f);
-            resumeButton.onClick.AddListener(Resume);
-
-            _resetButton = UiFactory.CreateButton(buttons.transform, "ResetButton", "Sıfırla", 22);
-            UiFactory.AddLayoutElement(_resetButton.gameObject, minHeight: 64f, flexibleHeight: 0f);
-            _resetLabel = _resetButton.GetComponentInChildren<Text>();
+            _resumeButton.onClick.AddListener(Resume);
             _resetButton.onClick.AddListener(OnResetClicked);
-
-            var menuButton = UiFactory.CreateButton(buttons.transform, "MenuButton", "Ana Menü", 22);
-            UiFactory.AddLayoutElement(menuButton.gameObject, minHeight: 64f, flexibleHeight: 0f);
-            menuButton.onClick.AddListener(() => _confirm.Show(
+            _menuButton.onClick.AddListener(() => _confirm.Show(
                 "Ana menüye dönülsün mü? Bu bölümdeki ilerleme kaybolacak.", "Ana Menü", GoToMenu));
-
-            _confirm = new ConfirmDialog(root);
-
-            _canvas.transform.SetParent(transform, false);
-            _canvas.gameObject.SetActive(false);
         }
 
         private void Update()
         {
             if (!Input.GetKeyDown(_toggleKey)) return;
             if (_confirm.IsOpen) { _confirm.Hide(); return; } // Esc backs out of the prompt, stays paused
+            if (!IsPaused && _book != null && _book.IsOpen) { _book.Hide(); return; } // Esc closes the book first
             if (IsPaused) Resume(); else Pause();
         }
 
@@ -81,14 +69,14 @@ namespace BGJ26.Game
             Time.timeScale = 0f;
             BenchHand.InputLocked = true;
             RefreshResetButton();
-            _canvas.gameObject.SetActive(true);
+            _content.SetActive(true);
             Debug.Log($"[PauseMenu] Paused (phase={(_loop != null ? _loop.Phase.ToString() : "none")}, timeScale={Time.timeScale})");
         }
 
         private void Resume()
         {
             _confirm.Hide();
-            _canvas.gameObject.SetActive(false);
+            _content.SetActive(false);
             BenchHand.InputLocked = false;
             Time.timeScale = 1f;
             IsPaused = false;
@@ -99,23 +87,31 @@ namespace BGJ26.Game
         {
             if (_loop == null) return;
 
-            if (_loop.Phase == ShopPhase.Brewing)
+            switch (_loop.Phase)
             {
-                if (_bench == null) return;
-                _confirm.Show("Tezgâh sıfırlansın mı? Otlar, imbik ve kazan boşalacak.", "Sıfırla", () =>
-                {
-                    _bench.ResetBench();
-                    Debug.Log("[PauseMenu] Bench reset");
-                    Resume();
-                });
-            }
-            else if (_loop.Phase != ShopPhase.Done)
-            {
-                _confirm.Show("Bu müşteri baştan başlasın mı?", "Baştan Başlat", () =>
-                {
-                    _loop.RestartCurrentChapter();
-                    Resume();
-                });
+                case ShopPhase.Brewing:
+                    if (_bench == null) return;
+                    _confirm.Show("Tezgâh sıfırlansın mı? Otlar, imbik ve kazan boşalacak.", "Sıfırla", () =>
+                    {
+                        _bench.ResetBench();
+                        Debug.Log("[PauseMenu] Bench reset");
+                        Resume();
+                    });
+                    break;
+
+                case ShopPhase.Dialogue:
+                case ShopPhase.ChapterStart:
+                case ShopPhase.ChapterEnd:
+                case ShopPhase.Boot:
+                    _confirm.Show("Bu müşteri baştan başlasın mı?", "Baştan Başlat", () =>
+                    {
+                        _loop.RestartCurrentChapter();
+                        Resume();
+                    });
+                    break;
+
+                default:
+                    break;
             }
         }
 
@@ -143,7 +139,7 @@ namespace BGJ26.Game
                     _resetButton.interactable = true;
                     break;
 
-                default: // Done
+                default:
                     _resetLabel.text = "Sıfırla";
                     _resetButton.interactable = false;
                     break;
