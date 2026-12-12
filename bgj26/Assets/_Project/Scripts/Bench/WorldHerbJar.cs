@@ -28,7 +28,7 @@ namespace BGJ26.Bench
 
         private void OnMouseDown()
         {
-            if (BenchHand.PointerOverUi) return;
+            if (BenchHand.Blocked) return;
             if (BenchHand.Instance == null || BenchHand.Instance.State != HandState.Empty) return;
             if (_leafPrefab == null || string.IsNullOrEmpty(_herbId)) return;
 

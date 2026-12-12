@@ -30,6 +30,7 @@ namespace BGJ26.Bench
         private void Awake()
         {
             Instance = this;
+            InputLocked = false;
             if (_camera == null) _camera = Camera.main;
         }
 
@@ -54,6 +55,12 @@ namespace BGJ26.Bench
         public static bool PointerOverUi =>
             EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
+        /// <summary>Set while a modal menu owns the screen; every bench interaction is refused.</summary>
+        public static bool InputLocked { get; set; }
+
+        /// <summary>True when bench clicks must be ignored: pointer over UI, or a menu is open.</summary>
+        public static bool Blocked => InputLocked || PointerOverUi;
+
         /// <summary>
         /// Attempts to claim the hand for the given state/target. Fails when the hand is
         /// already busy, or the pointer is over UI.
@@ -61,7 +68,7 @@ namespace BGJ26.Bench
         public bool TryClaim(HandState state, IBenchGrabbable target)
         {
             if (State != HandState.Empty) return false;
-            if (PointerOverUi) return false;
+            if (Blocked) return false;
 
             State = state;
             Current = target;

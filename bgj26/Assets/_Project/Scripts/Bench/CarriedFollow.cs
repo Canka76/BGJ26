@@ -44,6 +44,7 @@ namespace BGJ26.Bench
 
         private void Update()
         {
+            if (BenchHand.InputLocked) return;
             if (!_carrying || BenchHand.Instance == null) return;
 
             Vector2 target = BenchHand.Instance.CursorWorld;
@@ -53,16 +54,16 @@ namespace BGJ26.Bench
             _lastPos = transform.position;
             transform.position = Vector2.Lerp(transform.position, target, t);
 
-            // LMB releases the carry; RMB/Esc cancels it outright. Skip the grab frame
+            // LMB releases the carry; RMB cancels it outright. Skip the grab frame
             // itself — OnMouseDown fires before Update, so GetMouseButtonDown(0) is
             // still true the instant we were claimed, which would otherwise drop us
             // on the same click that picked us up.
             if (Time.frameCount == _grabFrame) return;
-            if (Input.GetMouseButtonDown(0) && !BenchHand.PointerOverUi)
+            if (Input.GetMouseButtonDown(0) && !BenchHand.Blocked)
             {
                 BenchHand.Instance.Release();
             }
-            else if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
+            else if (Input.GetMouseButtonDown(1))
             {
                 BenchHand.Instance.Release();
                 if (_leaf != null) _leaf.Despawn();

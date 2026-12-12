@@ -35,7 +35,7 @@ namespace BGJ26.Bench
 
         private void OnMouseDown()
         {
-            if (BenchHand.PointerOverUi) return;
+            if (BenchHand.Blocked) return;
             if (BenchHand.Instance == null || BenchHand.Instance.State != HandState.Empty) return;
             BenchHand.Instance.TryClaim(HandState.HoldingPestle, this);
         }
@@ -60,7 +60,7 @@ namespace BGJ26.Bench
         private void Update()
         {
             if (_held && Time.frameCount != _grabFrame
-                && Input.GetMouseButtonDown(0) && !BenchHand.PointerOverUi)
+                && Input.GetMouseButtonDown(0) && !BenchHand.Blocked)
             {
                 BenchHand.Instance.Release();
             }

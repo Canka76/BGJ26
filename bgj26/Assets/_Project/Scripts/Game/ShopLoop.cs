@@ -23,6 +23,7 @@ namespace BGJ26.Game
         private DialogueRuntime _runtime;
         private List<StoryDoc> _chapters;
         private readonly HashSet<string> _playedChapters = new HashSet<string>(StringComparer.Ordinal);
+        private string[] _flagsAtChapterStart = Array.Empty<string>();
 
         public ShopPhase Phase { get; private set; }
 
@@ -62,7 +63,7 @@ namespace BGJ26.Game
                 (ShopPhase.Brewing,     ShopPhase.Dialogue)     => true,
                 (ShopPhase.Brewing,     ShopPhase.ChapterEnd)   => true,
                 (ShopPhase.ChapterEnd,  ShopPhase.ChapterStart) => true,
-                (ShopPhase.ChapterEnd,  ShopPhase.Done)         => true,
+                (ShopPhase.Dialogue,    ShopPhase.Dialogue)     => true,
                 _ => false
             };
 
@@ -119,7 +120,26 @@ namespace BGJ26.Game
             }
 
             _playedChapters.Add(next.chapterId);
+
+            var snapshot = new string[_flags.All.Count];
+            int fi = 0;
+            foreach (string flag in _flags.All) snapshot[fi++] = flag;
+            _flagsAtChapterStart = snapshot;
+
             _runtime = new DialogueRuntime(next, _flags);
+            SetPhase(ShopPhase.Dialogue);
+        }
+
+        /// <summary>Restarts the chapter in progress from its entry node, undoing the flags it set.</summary>
+        public void RestartCurrentChapter()
+        {
+            if (_runtime == null) return;
+
+            _flags.Clear();
+            _flags.SetAll(_flagsAtChapterStart);
+            _runtime = new DialogueRuntime(_runtime.Doc, _flags);
+
+            Debug.Log($"[ShopLoop] Restarting chapter {_runtime.Doc.chapterId}");
             SetPhase(ShopPhase.Dialogue);
         }
 

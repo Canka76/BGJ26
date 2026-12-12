@@ -54,17 +54,17 @@ namespace BGJ26.UI
             _speakerLabel = UiFactory.CreateLabel(vLayout.transform, "Speaker", "", 26);
             _speakerLabel.fontStyle = FontStyle.Bold;
             _speakerLabel.color     = new Color(1f, 0.85f, 0.5f);
-            AddLayoutElement(_speakerLabel.gameObject, minHeight: 36f, flexibleHeight: 0f);
+            UiFactory.AddLayoutElement(_speakerLabel.gameObject, minHeight: 36f, flexibleHeight: 0f);
 
             // Body text — flexible so it takes remaining space
             _bodyLabel = UiFactory.CreateLabel(vLayout.transform, "Body", "", 22);
             _bodyLabel.alignment = TextAnchor.UpperLeft;
             _bodyLabel.supportRichText = true;
-            AddLayoutElement(_bodyLabel.gameObject, minHeight: 60f, flexibleHeight: 1f);
+            UiFactory.AddLayoutElement(_bodyLabel.gameObject, minHeight: 60f, flexibleHeight: 1f);
 
             // Continue button
             _continueButton = UiFactory.CreateButton(vLayout.transform, "ContinueButton", "▶  Devam", 20);
-            AddLayoutElement(_continueButton.gameObject, minHeight: 54f, flexibleHeight: 0f);
+            UiFactory.AddLayoutElement(_continueButton.gameObject, minHeight: 54f, flexibleHeight: 0f);
             _continueButton.onClick.AddListener(() => OnAdvance?.Invoke());
 
             // Choice button pool
@@ -74,7 +74,7 @@ namespace BGJ26.UI
             {
                 int idx = i;
                 var btn = UiFactory.CreateButton(vLayout.transform, $"Choice{i}", "", 20);
-                AddLayoutElement(btn.gameObject, minHeight: 54f, flexibleHeight: 0f);
+                UiFactory.AddLayoutElement(btn.gameObject, minHeight: 54f, flexibleHeight: 0f);
                 btn.onClick.AddListener(() => OnChoose?.Invoke(idx));
                 _choiceButtons[i] = btn;
                 _choiceLabels[i]  = btn.GetComponentInChildren<Text>();
@@ -115,12 +115,5 @@ namespace BGJ26.UI
         public void Show() => _canvas.gameObject.SetActive(true);
         public void Hide() => _canvas.gameObject.SetActive(false);
 
-        private static void AddLayoutElement(GameObject go, float minHeight, float flexibleHeight)
-        {
-            var le = go.AddComponent<LayoutElement>();
-            le.minHeight      = minHeight;
-            le.flexibleHeight = flexibleHeight;
-            le.flexibleWidth  = 1f;
-        }
     }
 }
