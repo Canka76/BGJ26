@@ -16,9 +16,9 @@ namespace BGJ26.Bench
         [SerializeField] private HerbLeaf _fragmentPrefab;
         [SerializeField] private int _capacity = 32;
         [SerializeField] private float _spawnRadius = 0.18f;
-        [SerializeField] private float _minSpeed = 0.6f;
-        [SerializeField] private float _maxSpeed = 1.4f;
-        [SerializeField] private float _coneDegrees = 55f;
+        [SerializeField] private float _minSpeed = 0.25f;
+        [SerializeField] private float _maxSpeed = 0.6f;
+        [SerializeField] private float _coneDegrees = 70f;
         [SerializeField] private float _maxSpin = 180f;
 
         private readonly Stack<HerbLeaf> _idle = new Stack<HerbLeaf>(32);
@@ -81,7 +81,7 @@ namespace BGJ26.Bench
                 {
                     body.simulated = true;
                     float deg = Random.Range(-_coneDegrees, _coneDegrees);
-                    Vector2 dir = Quaternion.Euler(0f, 0f, deg) * Vector2.up;
+                    Vector2 dir = Quaternion.Euler(0f, 0f, deg) * Vector2.down;
                     body.linearVelocity = dir * Random.Range(_minSpeed, _maxSpeed);
                     body.angularVelocity = Random.Range(-_maxSpin, _maxSpin);
                 }
