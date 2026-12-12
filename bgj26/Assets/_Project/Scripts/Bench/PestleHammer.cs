@@ -21,6 +21,7 @@ namespace BGJ26.Bench
         private Rigidbody2D _body;
         private bool _held;
         private int _grabFrame;
+        private Tween _rotationResetTween;
 
         private void Awake()
         {
@@ -44,13 +45,15 @@ namespace BGJ26.Bench
             _body.bodyType = RigidbodyType2D.Kinematic;
             MortarHandling.Instance?.SetPinned(true);
 
+            if (_rotationResetTween.isAlive) _rotationResetTween.Stop();
+
             // X/Y never matter to 2D physics, so they're safe to drive straight through
             // the transform; Z is the Rigidbody2D's own rotation, so it goes through
             // MoveRotation instead of being overwritten the next physics step.
             Vector3 startEuler = NormalizeEuler(transform.localEulerAngles);
-            Tween.Custom(this, 0.0, 1.0, _rotationResetDuration, (self, t) =>
+            _rotationResetTween = Tween.Custom(this, 0f, 1f, _rotationResetDuration, (self, t) =>
             {
-                Vector3 e = Vector3.LerpUnclamped(startEuler, Vector3.zero, (float)t);
+                Vector3 e = Vector3.LerpUnclamped(startEuler, Vector3.zero, t);
                 Vector3 cur = self.transform.localEulerAngles;
                 self.transform.localEulerAngles = new Vector3(e.x, e.y, cur.z);
                 self._body.MoveRotation(e.z);
@@ -62,6 +65,7 @@ namespace BGJ26.Bench
             _held = false;
             _body.bodyType = RigidbodyType2D.Dynamic;
             MortarHandling.Instance?.SetPinned(false);
+            if (_rotationResetTween.isAlive) _rotationResetTween.Stop();
         }
 
         private static Vector3 NormalizeEuler(Vector3 euler)
