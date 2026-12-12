@@ -107,16 +107,21 @@ bahsederken Türkçe adlarını kullan.
 | **Siyah Gala** | mor | Stresi, korkuyu ve fiziksel ağrıyı tamamen sıfırlar. | Kısa süreli hafıza kaybı ve aşırı duygusal donukluk (robotlaşma) yaratır. (Surat donuk ve hissiz olur.) |
 | **Fısıltı Otu** | turuncu | Duyuları ve algıyı insanüstü seviyeye çıkarır. | Olmayan şeyleri gösterir, paranoyayı ve halüsinasyonları tetikler. (Gözler sağa sola kayar/şaşılaşır, etrafta hayalet partiküller belirir.) |
 
-**Not:** `customer_02_burokrat`'taki "Bana öyle bir karışım yap ki..." isteği artık
-gerçek bir `#iksir` node'u — hedef duyguları `kibir`/`korku`/`cesaret`. Ama **hangi
-bitki kombinasyonunun fiziksel olarak hangi duyguyu ürettiği hâlâ tanımlanmadı** —
-bu, demleme minigame'inin matematiğine (ot vektörleri + duygu daireleri) bağlı, bir
-metin etiketiyle deklare edilen bir şey değil. Bu dönüşüm şu an **yalnızca JSON
-dosyasında elle yapıldı, Arcweave kaynağında yok** — kaynak board'da bu element hâlâ
-düz 4 seçenekli bir diyalog. Bir sonraki `Tools/BGJ26/Import Arcweave Export…` bu
-elle yapılan değişikliği sessizce ezer; kalıcı olması için Arcweave'de de aynı
-etiketler eklenmeli (başlığa `#iksir`, üç bağlantıya `#iksir:kibir` /
-`#iksir:korku` / `#iksir:cesaret`, dördüncüsü silinebilir — catch-all otomatik).
+**Not:** `customer_02_burokrat`'taki "Bana öyle bir karışım yap ki..." isteği
+gerçek bir `#iksir` node'u — hedef duyguları `kibir`/`korku`/`cesaret` (+ yanlış
+karışımlar için `uyumsuz`). **Hangi bitki kombinasyonunun hangi duyguyu
+ürettiği artık tanımlı**: Kızıl Kök+Fısıltı Otu → cesaret, Kızıl Kök+İnci
+Çiçeği → kibir, Kızıl Kök+Siyah Gala → korku, Siyah Gala+İnci Çiçeği →
+uyumsuz (bkz. `BREWING_DESIGN.md` §2B2). Tutturulacak tam konum her oynanışta
+rastgele değişir — oyuncu doğru çifti bulmalı, ama sabit bir noktaya
+ezberle gidemez.
+
+Bu dönüşüm şu an **yalnızca JSON dosyasında elle yapıldı, Arcweave kaynağında
+yok** — kaynak board'da bu element hâlâ düz 4 seçenekli bir diyalog. Bir
+sonraki `Tools/BGJ26/Import Arcweave Export…` bu elle yapılan değişikliği
+sessizce ezer; kalıcı olması için Arcweave'de de aynı etiketler eklenmeli
+(başlığa `#iksir`, üç bağlantıya `#iksir:kibir` / `#iksir:korku` /
+`#iksir:cesaret`, dördüncüsü silinebilir — catch-all otomatik).
 
 ## 5. Flag'ler: müşteriler birbirini hatırlasın
 

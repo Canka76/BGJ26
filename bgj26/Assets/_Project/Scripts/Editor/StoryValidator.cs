@@ -96,6 +96,23 @@ namespace BGJ26.Editor
                 foreach (var em in brewConfig.emotions)
                     if (!string.IsNullOrEmpty(em.id)) emotionIds.Add(em.id);
 
+            if (brewConfig?.emotions != null)
+            {
+                var herbIds = new HashSet<string>(StringComparer.Ordinal);
+                if (brewConfig.herbs != null)
+                    foreach (var h in brewConfig.herbs)
+                        if (!string.IsNullOrEmpty(h.id)) herbIds.Add(h.id);
+
+                foreach (var em in brewConfig.emotions)
+                {
+                    if (!em.HasRecipe) continue;
+                    foreach (var herbId in em.recipe)
+                        if (!herbIds.Contains(herbId))
+                            findings.Add(Err("_brewing.json", null,
+                                $"emotion '{em.id}' recipe references unknown herb '{herbId}'"));
+                }
+            }
+
             var spriteNames = new HashSet<string>(StringComparer.Ordinal);
             foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/_Project/Story/Resources/Characters" }))
             {

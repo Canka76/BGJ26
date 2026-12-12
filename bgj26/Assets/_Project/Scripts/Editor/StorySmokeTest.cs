@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 9;
+            const int total = 10;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -533,6 +533,73 @@ namespace BGJ26.Editor
                 bool okDefault = EqF(gDefault.Portion, 1f);
                 LogCheck("I", "DefaultPortionWhole", okDefault, "1.0000", gDefault.Portion.ToString("F4"));
                 if (!okDefault) { Fail("I", "default portion 1.0", $"{gDefault.Portion:F4}"); goto Done; }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            // ===================================================================
+            // Case J — EmotionLayout randomization invariants. Every recipe-driven
+            // emotion must land within [recipeMinDist, recipeMaxDist] of the origin,
+            // clear of every herb's direction ray, and clear of every other recipe
+            // circle, for many independent seeds.
+            // ===================================================================
+            transcript.Add("--- Case J: emotion layout randomization ---");
+            {
+                bool okJ = true;
+                string badDetail = "";
+
+                for (int seed = 0; seed < 200 && okJ; seed++)
+                {
+                    var jConfig = StoryDatabase.LoadBrewConfig();
+                    BGJ26.Potion.EmotionLayout.Randomize(jConfig, new System.Random(seed));
+                    var t = jConfig.tuning;
+
+                    var placed = new List<EmotionNode>();
+                    foreach (var node in jConfig.emotions)
+                    {
+                        if (!node.HasRecipe) continue;
+
+                        float dist = node.Centre.magnitude;
+                        if (dist < t.recipeMinDist - 1e-3f || dist > t.recipeMaxDist + 1e-3f)
+                        {
+                            okJ = false;
+                            badDetail = $"seed {seed}: '{node.id}' dist={dist:F4} outside [{t.recipeMinDist:F4},{t.recipeMaxDist:F4}]";
+                            break;
+                        }
+
+                        foreach (var herb in jConfig.herbs)
+                        {
+                            Vector2 h = herb.Direction.normalized;
+                            float proj = Vector2.Dot(node.Centre, h);
+                            float rayDist = proj <= 0f ? node.Centre.magnitude : (node.Centre - h * proj).magnitude;
+                            if (rayDist <= node.radius + t.baseRadius)
+                            {
+                                okJ = false;
+                                badDetail = $"seed {seed}: '{node.id}' overlaps herb '{herb.id}' ray (d={rayDist:F4})";
+                                break;
+                            }
+                        }
+                        if (!okJ) break;
+
+                        foreach (var other in placed)
+                        {
+                            float d = Vector2.Distance(node.Centre, other.Centre);
+                            if (d <= node.radius + other.radius)
+                            {
+                                okJ = false;
+                                badDetail = $"seed {seed}: '{node.id}' overlaps '{other.id}' (d={d:F4})";
+                                break;
+                            }
+                        }
+                        if (!okJ) break;
+
+                        placed.Add(node);
+                    }
+                }
+
+                LogCheck("J", "LayoutInvariants", okJ, "no overlap/out-of-range over 200 seeds", okJ ? "ok" : badDetail);
+                if (!okJ) { Fail("J", "no overlap/out-of-range over 200 seeds", badDetail); goto Done; }
 
                 transcript.Add("  PASS");
                 passed++;

@@ -95,6 +95,10 @@
                     "nextId": "burokrat_0de3e2c2"
                 },
                 {
+                    "emotionId": "uyumsuz",
+                    "nextId": "burokrat_2aabd29a"
+                },
+                {
                     "emotionId": "*",
                     "nextId": "burokrat_2aabd29a"
                 }

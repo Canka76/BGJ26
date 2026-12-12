@@ -2,19 +2,21 @@
   "emotions": [
     { "id": "ofke",     "displayName": "Öfke",     "x":  0.00, "y":  0.75, "radius": 0.22 },
     { "id": "keder",    "displayName": "Keder",    "x":  0.00, "y": -0.75, "radius": 0.22 },
-    { "id": "kibir",    "displayName": "Kibir",    "x":  0.75, "y":  0.00, "radius": 0.22 },
-    { "id": "korku",    "displayName": "Korku",    "x": -0.75, "y":  0.00, "radius": 0.22 },
     { "id": "sucluluk", "displayName": "Suçluluk", "x": -0.45, "y": -0.45, "radius": 0.20 },
-    { "id": "cesaret",  "displayName": "Cesaret",  "x":  0.45, "y":  0.45, "radius": 0.20 },
+
+    { "id": "kibir",    "displayName": "Kibir",    "x":  0.55, "y": -0.35, "radius": 0.16, "recipe": ["ejderha_nefesi", "aglayan_sogut"] },
+    { "id": "korku",    "displayName": "Korku",    "x": -0.70, "y":  0.35, "radius": 0.16, "recipe": ["ejderha_nefesi", "gece_golgesi"] },
+    { "id": "cesaret",  "displayName": "Cesaret",  "x":  0.45, "y":  0.45, "radius": 0.16, "recipe": ["ejderha_nefesi", "altin_defne"] },
+    { "id": "uyumsuz",  "displayName": "Uyumsuz Karışım", "x": -0.80, "y": -0.60, "radius": 0.16, "recipe": ["gece_golgesi", "aglayan_sogut"] },
 
     { "id": "power_elixir",  "displayName": "Güç (geçici)",      "x":  0.45, "y":  0.45, "radius": 0.22 },
     { "id": "wisdom_elixir", "displayName": "Bilgelik (geçici)", "x": -0.45, "y": -0.45, "radius": 0.22 }
   ],
   "herbs": [
-    { "id": "ejderha_nefesi", "displayName": "Kızıl Kök",    "dirX":  0, "dirY":  1, "colorHex": "#D43B3B" },
-    { "id": "aglayan_sogut",  "displayName": "İnci Çiçeği",  "dirX":  0, "dirY": -1, "colorHex": "#2DD4CF" },
-    { "id": "altin_defne",    "displayName": "Fısıltı Otu",  "dirX":  1, "dirY":  0, "colorHex": "#E0A52D" },
-    { "id": "gece_golgesi",   "displayName": "Siyah Gala",   "dirX": -1, "dirY":  0, "colorHex": "#9B4FE0" }
+    { "id": "ejderha_nefesi", "displayName": "Kızıl Kök",    "dirX":  0.0000, "dirY":  1.0000, "colorHex": "#D43B3B" },
+    { "id": "aglayan_sogut",  "displayName": "İnci Çiçeği",  "dirX":  0.3420, "dirY": -0.9397, "colorHex": "#2DD4CF" },
+    { "id": "altin_defne",    "displayName": "Fısıltı Otu",  "dirX":  1.0000, "dirY":  0.0000, "colorHex": "#E0A52D" },
+    { "id": "gece_golgesi",   "displayName": "Siyah Gala",   "dirX": -0.9848, "dirY":  0.1736, "colorHex": "#9B4FE0" }
   ],
   "tuning": {
     "mapRadius": 1.2,
@@ -33,6 +35,9 @@
     "heatMobilityPerDegree": 0.0100,
     "overheatAt": 90,
     "crystallizeAt": 10,
-    "jitterAmplitude": 0.03
+    "jitterAmplitude": 0.03,
+    "recipeMaxRatio": 3.0,
+    "recipeMinDist": 0.6,
+    "recipeMaxDist": 1.14
   }
 }

@@ -10,7 +10,7 @@ Seven rules, all cheap to type in the board view:
 | 2 | **Start = the one element with no incoming connection.** Nothing to tag. 0 or 2+ candidates → import error listing them. |
 | 3 | **End = an element with no outgoing connections.** Tag the outcome in the title: `#end:good`, `#end:neutral`, `#end:bad`. Untagged → `neutral` + warning. |
 | 4 | **Brew hand-off = `#brew` or `#iksir` in the title.** Every outgoing connection's label must mention exactly one **emotion component**, via `#iksir:<id>` (title-level marker accepts `#brew`/`#iksir` interchangeably, but the connection-label tag itself is always `#iksir:<id>` — there is no `#brew:<id>` label variant). Matching is absolute: `DialogueRuntime.PickRoute` walks `verdict.routes[]` in order and returns the first route whose `emotionId` equals `BrewResult.EmotionId` (ordinal, no weighting by closeness); a route with `emotionId: "*"` is the catch-all for an unmatched brew. |
-| 5 | **Emotion components:** a component's `customId` must equal an `id` in `_brewing.json`'s `emotions` list (`korku`, `ofke`, `kibir`, `keder`, `sucluluk`, `cesaret`). |
+| 5 | **Emotion components:** a component's `customId` must equal an `id` in `_brewing.json`'s `emotions` list (`korku`, `ofke`, `kibir`, `keder`, `sucluluk`, `cesaret`, `uyumsuz`). |
 | 6 | **Flags:** `#flag:ad` in an element title sets a flag; `#if:ad` / `#ifnot:ad` in a **connection label** shows/hides that choice. Tags are stripped from displayed text. |
 | 7 | **Speaker:** assign a character component to the element, or keep writing `-Usta: …` at the start of the content. The component wins when present. |
 
@@ -73,7 +73,7 @@ Tunable simulation constants; changing these never requires a recompile.
 
 | Key | Description |
 |-----|-------------|
-| `emotions[]` | Emotion target circles on the disk (`id`, `displayName`, `x`, `y`, `radius`). |
+| `emotions[]` | Emotion target circles on the disk (`id`, `displayName`, `x`, `y`, `radius`, optional `recipe[]`). An emotion with `recipe` (two herb ids) gets its `x`/`y` **re-randomized every session** by `EmotionLayout.Randomize` (see `BREWING_DESIGN.md` §2B2) — the JSON values are only the pre-randomization fallback; omit `recipe` for a fixed-position emotion. |
 | `herbs[]` | Herb definitions (`id`, `displayName`, `dirX`, `dirY`, `colorHex`). |
 | `tuning` | All simulation constants (see **Brewing maths** below). |
 
