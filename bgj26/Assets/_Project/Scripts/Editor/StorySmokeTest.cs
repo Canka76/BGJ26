@@ -55,7 +55,7 @@ namespace BGJ26.Editor
 
             // ---- state --------------------------------------------------------
             int  passed   = 0;
-            const int total = 10;
+            const int total = 11;
             bool anyFail  = false;
             string failSummary = "";
 
@@ -608,6 +608,37 @@ namespace BGJ26.Editor
 
                 LogCheck("J", "LayoutInvariants", okJ, "no overlap/out-of-range over 200 seeds", okJ ? "ok" : badDetail);
                 if (!okJ) { Fail("J", "no overlap/out-of-range over 200 seeds", badDetail); goto Done; }
+
+                transcript.Add("  PASS");
+                passed++;
+            }
+
+            // ===================================================================
+            // Case K — Mortar containment. A ground fragment pushed past the bowl's
+            // interior bounds is snapped back inside with margin, and only the
+            // velocity component pointing further out is killed.
+            // ===================================================================
+            transcript.Add("--- Case K: mortar containment ---");
+            {
+                var interior = new Bounds(Vector3.zero, new Vector3(2f, 1f, 1f));
+                var vel = new Vector2(3f, -1f);
+                var pos = BGJ26.Bench.MortarBowl.ClampToInterior(interior, new Vector2(1.4f, 0f), ref vel, 0.02f);
+
+                bool okPos = EqF(pos.x, 0.98f) && EqF(pos.y, 0f);
+                LogCheck("K", "ClampPosition", okPos, "x=0.9800/y=0.0000", $"x={pos.x:F4}/y={pos.y:F4}");
+                if (!okPos) { Fail("K", "x=0.9800/y=0.0000", $"x={pos.x:F4}/y={pos.y:F4}"); goto Done; }
+
+                bool okVel = EqF(vel.x, 0f) && EqF(vel.y, -1f);
+                LogCheck("K", "ClampVelocity", okVel, "x=0.0000/y=-1.0000", $"x={vel.x:F4}/y={vel.y:F4}");
+                if (!okVel) { Fail("K", "x=0.0000/y=-1.0000", $"x={vel.x:F4}/y={vel.y:F4}"); goto Done; }
+
+                // A point already inside the margin is left untouched.
+                var insideVel = new Vector2(0.1f, 0.1f);
+                var insidePos = BGJ26.Bench.MortarBowl.ClampToInterior(interior, new Vector2(0f, 0f), ref insideVel, 0.02f);
+                bool okInside = EqF(insidePos.x, 0f) && EqF(insidePos.y, 0f)
+                             && EqF(insideVel.x, 0.1f) && EqF(insideVel.y, 0.1f);
+                LogCheck("K", "NoOpInside", okInside, "unchanged", $"pos={insidePos}/vel={insideVel}");
+                if (!okInside) { Fail("K", "unchanged", $"pos={insidePos}/vel={insideVel}"); goto Done; }
 
                 transcript.Add("  PASS");
                 passed++;
