@@ -164,7 +164,8 @@ namespace BGJ26.UI
             for (int i = 0; i < ChoicePoolSize; i++)
                 _choiceButtons[i].gameObject.SetActive(false);
 
-            bool hasSprite = !string.IsNullOrEmpty(node.gazete) && _gazeteSprites.TryGetValue(node.gazete, out Sprite sp);
+            Sprite sp = null;
+            bool hasSprite = !string.IsNullOrEmpty(node.gazete) && _gazeteSprites.TryGetValue(node.gazete, out sp);
             _gazeteImage.enabled = hasSprite;
             if (hasSprite) _gazeteImage.sprite = sp;
             _gazetePanel.SetActive(true);
