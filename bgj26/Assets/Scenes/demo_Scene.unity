@@ -998,6 +998,11 @@ MonoBehaviour:
   _puff: {fileID: 0}
   _liquidSprite: {fileID: 517350601}
   _emptyColor: {r: 1, g: 1, b: 1, a: 0}
+  _liquidLevel: 0.92
+  _waveAmplitude: 0.035
+  _waveFrequency: 5
+  _waveSpeed: 2.2
+  _idleBoil: 0.25
 --- !u!61 &324748595
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -1398,6 +1403,7 @@ GameObject:
   - component: {fileID: 434922464}
   - component: {fileID: 434922463}
   - component: {fileID: 434922462}
+  - component: {fileID: 434922468}
   m_Layer: 0
   m_Name: Mortar
   m_TagString: Untagged
@@ -1483,6 +1489,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _interiorTrigger: {fileID: 2016885838}
   _lid: {fileID: 625698320}
+  _clampMargin: 0.02
 --- !u!50 &434922465
 Rigidbody2D:
   serializedVersion: 5
@@ -1585,6 +1592,20 @@ Transform:
   - {fileID: 625698321}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &434922468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 434922461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4441b03ce147747418e14d1a58e017be, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _minY: -3
+  _boundsX: 20
 --- !u!1 &485760482
 GameObject:
   m_ObjectHideFlags: 0
@@ -2413,7 +2434,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!61 &625698320
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -2444,7 +2465,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -2842,6 +2863,12 @@ MonoBehaviour:
   _fillSprite: {fileID: 17077382}
   _maxFillScaleY: 1
   _dropsForFull: 20
+  _waveAmplitude: 0.025
+  _waveFrequency: 7
+  _waveSpeed: 2.5
+  _splashStrength: 0.18
+  _splashFrequency: 20
+  _splashDamping: 7
 --- !u!61 &1015141982
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -3914,8 +3941,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
