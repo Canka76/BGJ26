@@ -76,6 +76,7 @@ namespace BGJ26.Game
                 (ShopPhase.Brewing,     ShopPhase.Dialogue)     => true,
                 (ShopPhase.Brewing,     ShopPhase.ChapterEnd)   => true,
                 (ShopPhase.ChapterEnd,  ShopPhase.ChapterStart) => true,
+                (ShopPhase.ChapterEnd,  ShopPhase.Done)         => true,
                 (ShopPhase.Dialogue,    ShopPhase.Dialogue)     => true,
                 _ => false
             };
@@ -116,6 +117,7 @@ namespace BGJ26.Game
                     break;
 
                 case ShopPhase.Done:
+                    _stage?.Hide();
                     _dialogueView.Hide();
                     _brewView?.Hide();
                     Debug.Log("[ShopLoop] All chapters played. Done.");
@@ -140,6 +142,7 @@ namespace BGJ26.Game
             _flagsAtChapterStart = snapshot;
 
             _runtime = new DialogueRuntime(next, _flags);
+            _stage?.ShowChapter(next.chapterId);
             SetPhase(ShopPhase.Dialogue);
         }
 
@@ -152,6 +155,7 @@ namespace BGJ26.Game
             _flags.Clear();
             _flags.SetAll(_flagsAtChapterStart);
             _runtime = new DialogueRuntime(_runtime.Doc, _flags);
+            _stage?.ShowChapter(_runtime.Doc.chapterId);
 
             Debug.Log($"[ShopLoop] Restarting chapter {_runtime.Doc.chapterId}");
             SetPhase(ShopPhase.Dialogue);

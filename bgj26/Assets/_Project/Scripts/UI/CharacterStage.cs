@@ -5,20 +5,26 @@ using UnityEngine;
 
 namespace BGJ26.UI
 {
-    /// <summary>
-    /// Shows the shopkeeper/customer sprite for the active StoryNode and plays one of
-    /// four fixed, non-looping reaction animations (titre/zipla/geri_cekil/solup_git).
-    /// Not coroutine-based: a single active animation is driven by Update() counting
-    /// _animT from 0 to 1, then snapping back via ResetTransform(). A new Apply() call
-    /// always overwrites whatever animation is currently playing.
-    /// Sprites are loaded once from Resources/Characters by name (StoryNode.sprite);
-    /// if that folder is empty or _renderer is unassigned, Apply()/Update() simply no-op
-    /// — this component is optional ("inert" per design) and ShopLoop calls it only
-    /// through the null-conditional _stage?.Apply(...) pattern.
+    /// <summary>Displays the current chapter's portrait and plays dialogue reactions.</summary>
     /// </summary>
     public sealed class CharacterStage : MonoBehaviour
     {
         [SerializeField] private SpriteRenderer _renderer;
+        [Serializable]
+        private sealed class Portrait
+        {
+            public string chapterId;
+            public Sprite open;
+            public Sprite closed;
+        }
+
+        [SerializeField] private Portrait[] _portraits = Array.Empty<Portrait>();
+        private const float BlinkInterval = 30f;
+        private const float BlinkDuration = 0.15f;
+        private Portrait _portrait;
+        private float _untilBlinkChange;
+        private bool _eyesClosed;
+
         private Dictionary<string, Sprite> _sprites;
         private Vector3 _basePos;
         private Color _baseColor;
@@ -33,16 +39,50 @@ namespace BGJ26.UI
             if (_renderer != null) { _basePos = _renderer.transform.localPosition; _baseColor = _renderer.color; }
         }
 
+        public void ShowChapter(string chapterId)
+        {
+            Hide();
+            if (_renderer == null) return;
+
+            foreach (var portrait in _portraits)
+            {
+                if (!string.Equals(portrait.chapterId, chapterId, StringComparison.Ordinal)) continue;
+                _portrait = portrait;
+                _eyesClosed = false;
+                _untilBlinkChange = BlinkInterval;
+                _renderer.sprite = portrait.open;
+                _renderer.enabled = true;
+                return;
+            }
+        }
+
+        private void AdvanceBlink(float deltaTime)
+        {
+            if (_portrait == null) return;
+            _untilBlinkChange -= deltaTime;
+            if (_untilBlinkChange > 0f) return;
+
+            _eyesClosed = !_eyesClosed;
+            _renderer.sprite = _eyesClosed ? _portrait.closed : _portrait.open;
+            _untilBlinkChange = _eyesClosed ? BlinkDuration : BlinkInterval - BlinkDuration;
+        }
+
         public void Apply(StoryNode node)
         {
             if (_renderer == null || node == null) return;
             ResetTransform();
-            if (!string.IsNullOrEmpty(node.sprite) && _sprites.TryGetValue(node.sprite, out var sp))
+            if (_portrait == null && !string.IsNullOrEmpty(node.sprite) && _sprites.TryGetValue(node.sprite, out var sp))
                 _renderer.sprite = sp;
             if (!string.IsNullOrEmpty(node.anim)) { _activeAnim = node.anim; _animT = 0f; }
         }
 
-        public void Hide() => ResetTransform();
+        public void Hide()
+        {
+            ResetTransform();
+            if (_portrait == null) return;
+            _portrait = null;
+            _renderer.enabled = false;
+        }
 
         private void ResetTransform()
         {
@@ -72,6 +112,7 @@ namespace BGJ26.UI
 
         private void Update()
         {
+            AdvanceBlink(Time.deltaTime);
             if (_renderer == null || _activeAnim == null) return;
 
             float duration = _activeAnim switch
