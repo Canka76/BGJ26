@@ -197,7 +197,6 @@ namespace BGJ26.UI
         private void OnServeClicked()
         {
             if (_brew == null || _runtime == null) return;
-            ShopAudio.PlayEffect("BrewCompleted");
             _brew.Serve(_runtime.CurrentTargetEmotions);
         }
 

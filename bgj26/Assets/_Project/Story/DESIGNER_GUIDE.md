@@ -121,9 +121,12 @@ demlendi" diye bir ayrım yok.
                   --#iksir:keder--> [asker üzülür]
 ```
 
-`#iksir` elementinden hiçbir dala uymayan bir sonuç (yanlış iksir verilirse) otomatik
-olarak `_defaults.json`'daki genel "yanlış iksir" repliğine düşer — ayrıca bir dal
-çizmene gerek yok.
+- `#iksir:other` ile bir **diğer karışımlar** çıkışı ekleyebilirsin. Özel iksir
+  dalları önce değerlendirilir; kalan sonuçlar bu bağlantıyı izler. Radar,
+  bunun için **Uyumsuz Karışım** hedefini gösterir. Aynı demleme elementinde
+  en fazla bir `#iksir:other` kullan; ayrıca `#iksir:uyumsuz` ekleme.
+- `#iksir:other` yoksa eşleşmeyen sonuç `_defaults.json`'daki genel
+  "yanlış iksir" repliğine düşer.
 
 **Etiketi olmayan `#iksir` çıkışı import hatasıdır** — her dalın hangi iksire ait
 olduğunu mutlaka yaz.

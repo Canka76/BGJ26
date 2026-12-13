@@ -504,6 +504,7 @@ namespace BGJ26.Editor
 
             // verdict node — one route per brew output + trailing catch-all
             var routes = new List<VerdictRoute>();
+            string otherTargetNodeId = null;
             foreach (var conn in outputConns)
             {
                 if (conn == null) continue;
@@ -520,6 +521,15 @@ namespace BGJ26.Editor
                 string targetElId   = StrField(conn, "targetid");
                 string targetNodeId = ResolveNodeId(nodeIdByElement, targetElId, findings, file, nodeId, "brew route target");
 
+                if (string.Equals(emotionId, "other", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (otherTargetNodeId != null)
+                        findings.Add(Err(file, nodeId, "only one #iksir:other branch is allowed"));
+                    else
+                        otherTargetNodeId = targetNodeId ?? "";
+                    continue;
+                }
+
                 routes.Add(new VerdictRoute { emotionId = emotionId, nextId = targetNodeId });
 
                 if (!string.IsNullOrEmpty(emotionId) && emotionId != "*")
@@ -530,8 +540,16 @@ namespace BGJ26.Editor
                 }
             }
 
-            // trailing catch-all
-            routes.Add(new VerdictRoute { emotionId = "*", nextId = nodeId + "__wrong" });
+            // Keep the wildcard last so specific potion routes take precedence.
+            // The existing mixed-potion knob makes the authored fallback serveable.
+            if (otherTargetNodeId != null)
+            {
+                if (!seenEmotionIds.Add("uyumsuz"))
+                    findings.Add(Err(file, nodeId, "#iksir:other and #iksir:uyumsuz cannot share a brew node"));
+                orderedEmotionIds.Add("uyumsuz");
+                allEmotionIdsUsed.Add("uyumsuz");
+            }
+            routes.Add(new VerdictRoute { emotionId = "*", nextId = otherTargetNodeId ?? nodeId + "__wrong" });
 
             // brew node
             nodes.Add(new StoryNode
@@ -556,6 +574,8 @@ namespace BGJ26.Editor
             });
 
             // __wrong end node
+            if (otherTargetNodeId != null) return;
+
             nodes.Add(new StoryNode
             {
                 id = nodeId + "__wrong", kind = "end",
