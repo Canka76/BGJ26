@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BGJ26.Audio;
 using BGJ26.Bench;
 using BGJ26.Potion;
 using BGJ26.Story;
@@ -195,11 +196,17 @@ namespace BGJ26.UI
 
         private void OnServeClicked()
         {
-            if (_brew != null && _runtime != null)
-                _brew.Serve(_runtime.CurrentTargetEmotions);
+            if (_brew == null || _runtime == null) return;
+            ShopAudio.PlayEffect("BrewCompleted");
+            _brew.Serve(_runtime.CurrentTargetEmotions);
         }
 
-        private void OnResetClicked() => _brew?.ResetCauldron();
+        private void OnResetClicked()
+        {
+            if (_brew == null) return;
+            ShopAudio.PlayEffect("GeneralButtonPress");
+            _brew.ResetCauldron();
+        }
 
         private void OnDebugMissClicked() =>
             _brew?.ForceResult(new BrewResult(string.Empty, 0f, BrewFlaw.None));

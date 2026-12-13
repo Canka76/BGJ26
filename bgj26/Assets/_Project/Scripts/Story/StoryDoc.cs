@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace BGJ26.Story
 {
-    public enum NodeKind { Line, Choice, Brew, Verdict, End, Gazete }
+    public enum NodeKind { Line, Choice, Brew, Verdict, End, Gazete, Sound }
 
     public enum Outcome { Good, Neutral, Bad }
 
@@ -34,6 +34,7 @@ namespace BGJ26.Story
         public string nextId;
         public string outcome;
         public string sprite, anim, gazete;
+        public string sound;
         public string[] setFlags;
         public string[] targetEmotions;
         public StoryChoice[] choices;

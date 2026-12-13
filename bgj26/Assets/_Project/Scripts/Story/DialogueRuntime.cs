@@ -46,9 +46,10 @@ namespace BGJ26.Story
         public void Advance()
         {
             if (Current == null ||
-                (Current.kindEnum != NodeKind.Line && Current.kindEnum != NodeKind.Gazete))
+                (Current.kindEnum != NodeKind.Line && Current.kindEnum != NodeKind.Gazete &&
+                 Current.kindEnum != NodeKind.Sound))
                 throw new InvalidOperationException(
-                    $"Advance() is only valid on a line or gazete node, current is '{Current?.id}' ({Current?.kindEnum}).");
+                    $"Advance() is only valid on a line, gazete or sound node, current is '{Current?.id}' ({Current?.kindEnum}).");
 
             GoTo(Current.nextId, "nextId");
         }

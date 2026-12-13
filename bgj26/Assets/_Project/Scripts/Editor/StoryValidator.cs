@@ -130,6 +130,11 @@ namespace BGJ26.Editor
                     if (obj is Sprite s) gazeteSpriteNames.Add(s.name);
             }
 
+            var soundClipNames = new HashSet<string>(StringComparer.Ordinal);
+            if (docs.Any(doc => doc.nodes.Any(node => node.kindEnum == NodeKind.Sound)))
+                foreach (var clip in Resources.LoadAll<AudioClip>("ShopAudio/Story"))
+                    soundClipNames.Add(clip.name);
+
             // --- 3. collect every flag that is ever SET across all chapters ------
             var everSetFlags = new HashSet<string>(StringComparer.Ordinal);
             foreach (var doc in docs)
@@ -154,7 +159,7 @@ namespace BGJ26.Editor
             foreach (var doc in docs)
             {
                 string file = doc.chapterId + ".json";
-                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, spriteNames, animNames, gazeteSpriteNames, findings);
+                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, spriteNames, animNames, gazeteSpriteNames, soundClipNames, findings);
             }
 
             // --- 5. write Logs/story-validation.txt -----------------------------
@@ -182,6 +187,7 @@ namespace BGJ26.Editor
             HashSet<string> spriteNames,
             HashSet<string> animNames,
             HashSet<string> gazeteSpriteNames,
+            HashSet<string> soundClipNames,
             List<Finding> findings)
         {
             // entryNodeId must resolve
@@ -197,11 +203,21 @@ namespace BGJ26.Editor
                     findings.Add(Err(file, node.id, $"unknown anim '{node.anim}'"));
                 if (node.kindEnum == NodeKind.Gazete && !gazeteSpriteNames.Contains(node.gazete))
                     findings.Add(Err(file, node.id, $"unknown gazete sprite '{node.gazete}'"));
+                if (node.kindEnum == NodeKind.Sound)
+                {
+                    if (string.IsNullOrWhiteSpace(node.sound))
+                        findings.Add(Err(file, node.id, "missing sound clip name"));
+                    else if (!soundClipNames.Contains(node.sound))
+                        findings.Add(Err(file, node.id, $"unknown story sound clip '{node.sound}'"));
+                    if (node.choices.Length != 0 || node.routes.Length != 0)
+                        findings.Add(Err(file, node.id, "sound node must have only a nextId exit"));
+                }
 
                 switch (node.kindEnum)
                 {
                     case NodeKind.Line:
                     case NodeKind.Gazete:
+                    case NodeKind.Sound:
                     case NodeKind.Brew:
                         if (string.IsNullOrEmpty(node.nextId))
                             findings.Add(Err(file, node.id, "missing nextId"));

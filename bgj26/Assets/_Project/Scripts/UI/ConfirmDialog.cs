@@ -1,4 +1,5 @@
 using System;
+using BGJ26.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,7 +31,7 @@ namespace BGJ26.UI
 
         private void Awake()
         {
-            _cancelButton.onClick.AddListener(Hide);
+            _cancelButton.onClick.AddListener(() => Dismiss(false));
         }
 
         /// <summary>Shows the prompt with the given message/confirm label, wiring onConfirm fresh each time.</summary>
@@ -40,8 +41,15 @@ namespace BGJ26.UI
             _confirmLabel.text = confirmLabel;
             _onConfirm = onConfirm;
             _confirmButton.onClick.RemoveAllListeners();
-            _confirmButton.onClick.AddListener(() => { Hide(); _onConfirm?.Invoke(); });
+            _confirmButton.onClick.AddListener(() => Dismiss(true));
             if (_root != null) _root.SetActive(true);
+        }
+
+        private void Dismiss(bool confirmed)
+        {
+            ShopAudio.PlayEffect("GeneralButtonPress");
+            Hide();
+            if (confirmed) _onConfirm?.Invoke();
         }
 
         public void Hide()

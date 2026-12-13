@@ -309,6 +309,33 @@ namespace BGJ26.Editor
 
                 var nodeSetFlags = new List<string>(info.Flags);
 
+                if (info.SoundTagCount > 0)
+                {
+                    if (info.SoundTagCount != 1)
+                        findings.Add(Err(file, nodeId, "sound node must have exactly one #sound: tag"));
+                    else if (!Regex.IsMatch(info.Sound, @"\A[A-Za-z0-9_]+\z"))
+                        findings.Add(Err(file, nodeId, "#sound: must name a clip without its file extension"));
+                    else if (info.IsBrew || info.HasSoundConflictingTag)
+                        findings.Add(Err(file, nodeId, "#sound: cannot be mixed with #brew, #iksir, #end:, #gazete:, #sprite: or #anim:"));
+                    else if (outputConns.Count != 1)
+                        findings.Add(Err(file, nodeId,
+                            $"sound node must have exactly 1 output, found {outputConns.Count}"));
+                    else
+                    {
+                        string targetElId = outputConns[0] != null ? StrField(outputConns[0], "targetid") : "";
+                        string targetNodeId = ResolveNodeId(nodeIdByElement, targetElId, findings, file, nodeId, "sound nextId");
+                        nodes.Add(new StoryNode
+                        {
+                            id = nodeId, kind = "sound", sound = info.Sound, nextId = targetNodeId,
+                            setFlags       = nodeSetFlags.ToArray(),
+                            targetEmotions = Array.Empty<string>(),
+                            choices        = Array.Empty<StoryChoice>(),
+                            routes         = Array.Empty<VerdictRoute>()
+                        });
+                    }
+                    continue;
+                }
+
                 // ---- KIND DECISION (in spec order) ---------------------------
 
                 // 1. brew tag
@@ -626,12 +653,15 @@ namespace BGJ26.Editor
             public string Sprite = "";
             public string Anim = "";
             public string Gazete = "";
+            public string Sound = "";
+            public int SoundTagCount;
+            public bool HasSoundConflictingTag;
             public string CleanTitle = "";
         }
 
         /// <summary>
-        /// Detects and strips #brew/#iksir, #end:x, #flag:x, #order:x, #gazete:x tags from a
-        /// plain-text title. Colon-tags (#end:, #flag:, #order:, #sprite:, #anim:, #gazete:)
+        /// Detects and strips #brew/#iksir and metadata tags such as #end:x or #sound:x from a
+        /// plain-text title. Colon-tags
         /// are removed entirely; the '#' sigil before bare brew-word tags is removed (keeping
         /// the word so the slug includes it, e.g. "#iksir yapımı" → slug "iksir_yapimi").
         /// </summary>
@@ -660,6 +690,15 @@ namespace BGJ26.Editor
 
             var gazeteMatch = Regex.Match(rawTitle, @"#gazete:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
             if (gazeteMatch.Success) info.Gazete = gazeteMatch.Groups[1].Value;
+
+            var soundTags = Regex.Matches(rawTitle, @"#sound:([^#\s]*)", RegexOptions.IgnoreCase);
+            info.SoundTagCount = soundTags.Count;
+            if (info.SoundTagCount > 0)
+            {
+                info.Sound = soundTags[0].Groups[1].Value;
+                info.HasSoundConflictingTag = Regex.IsMatch(rawTitle, @"#(end|gazete|sprite|anim):", RegexOptions.IgnoreCase);
+                rawTitle = Regex.Replace(rawTitle, @"#sound:[^#\s]*", "", RegexOptions.IgnoreCase);
+            }
 
             // remove colon-tags wholesale
             string clean = Regex.Replace(rawTitle, @"#(end|flag|order|sprite|anim|gazete):\S+", "", RegexOptions.IgnoreCase);

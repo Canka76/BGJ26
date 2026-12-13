@@ -1,3 +1,4 @@
+using BGJ26.Audio;
 using BGJ26.Game;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,6 +19,9 @@ namespace BGJ26.UI
 
         private void Awake()
         {
+            UnityEngine.Events.UnityAction playClick = () => ShopAudio.PlayEffect("GeneralButtonPress");
+            _playButton.onClick.AddListener(playClick);
+            _exitButton.onClick.AddListener(playClick);
             _playButton.onClick.AddListener(() => SceneManager.LoadScene(GameScenes.Game));
             _exitButton.onClick.AddListener(() => _confirm.Show("Oyundan çıkılsın mı?", "Çık", GameScenes.Quit));
         }

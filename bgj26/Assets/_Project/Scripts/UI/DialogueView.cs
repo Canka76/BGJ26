@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BGJ26.Audio;
 using BGJ26.Story;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,12 +32,21 @@ namespace BGJ26.UI
 
         private void Awake()
         {
-            _continueButton.onClick.AddListener(() => OnAdvance?.Invoke());
-            _gazeteTapButton.onClick.AddListener(() => OnAdvance?.Invoke());
+            UnityEngine.Events.UnityAction advance = () =>
+            {
+                ShopAudio.PlayEffect("DefaultClick");
+                OnAdvance?.Invoke();
+            };
+            _continueButton.onClick.AddListener(advance);
+            _gazeteTapButton.onClick.AddListener(advance);
             for (int i = 0; i < ChoicePoolSize; i++)
             {
                 int index = i;
-                _choiceButtons[i].onClick.AddListener(() => OnChoose?.Invoke(index));
+                _choiceButtons[i].onClick.AddListener(() =>
+                {
+                    ShopAudio.PlayEffect("DefaultClick");
+                    OnChoose?.Invoke(index);
+                });
             }
 
             _gazeteSprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);

@@ -1,3 +1,4 @@
+using BGJ26.Audio;
 using BGJ26.Bench;
 using TMPro;
 using UnityEngine;
@@ -68,6 +69,7 @@ namespace BGJ26.UI
         public void Show()
         {
             if (!IsOpen && BenchHand.InputLocked) return; // something else (the pause menu) owns the screen
+            if (!IsOpen) ShopAudio.PlayEffect("BookButtonPress");
 
             if (BenchHand.Instance != null) BenchHand.Instance.Release();
             BenchHand.InputLocked = true;
@@ -79,6 +81,7 @@ namespace BGJ26.UI
 
         public void Hide()
         {
+            if (IsOpen) ShopAudio.PlayEffect("BookButtonPress");
             _content.SetActive(false);
             BenchHand.InputLocked = false;
             Time.timeScale = 1f;
@@ -87,7 +90,9 @@ namespace BGJ26.UI
         private void ChangeSpread(int delta)
         {
             int lastSpreadStart = _pages.Length == 0 ? 0 : ((_pages.Length - 1) / 2) * 2;
-            _spreadStart = Mathf.Clamp(_spreadStart + delta, 0, lastSpreadStart);
+            int nextSpreadStart = Mathf.Clamp(_spreadStart + delta, 0, lastSpreadStart);
+            if (nextSpreadStart != _spreadStart) ShopAudio.PlayEffect("BookButtonPress");
+            _spreadStart = nextSpreadStart;
             RefreshSpread();
         }
 

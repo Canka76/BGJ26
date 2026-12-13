@@ -1,3 +1,4 @@
+using BGJ26.Audio;
 using BGJ26.Bench;
 using BGJ26.UI;
 using TMPro;
@@ -41,14 +42,21 @@ namespace BGJ26.Game
             _loop  = FindFirstObjectByType<ShopLoop>(FindObjectsInactive.Include);
             _bench = FindFirstObjectByType<BenchStation>(FindObjectsInactive.Include);
 
+            static void PlayClick() => ShopAudio.PlayEffect("GeneralButtonPress");
+
             // The icon's canvas may draw above the book's (sorting order, not screen coverage),
             // so a click can still land on it while the book is open — gate it explicitly
             // rather than relying on z-order the way the icon-vs-content covering already does.
             _iconButton.onClick.AddListener(() =>
             {
-                if (!IsPaused && (_book == null || !_book.IsOpen)) Pause();
+                if (IsPaused || (_book != null && _book.IsOpen)) return;
+                PlayClick();
+                Pause();
             });
 
+            _resumeButton.onClick.AddListener(PlayClick);
+            _resetButton.onClick.AddListener(PlayClick);
+            _menuButton.onClick.AddListener(PlayClick);
             _resumeButton.onClick.AddListener(Resume);
             _resetButton.onClick.AddListener(OnResetClicked);
             _menuButton.onClick.AddListener(() => _confirm.Show(

@@ -1,3 +1,4 @@
+using BGJ26.Audio;
 using UnityEngine;
 using BGJ26.Potion;
 
@@ -70,6 +71,7 @@ namespace BGJ26.Bench
             droplet.ReturnToPool();
 
             if (_brew == null || !_brew.PourStep()) return;
+            ShopAudio.PlayEffect("DropletFirstContact", 0.18f);
 
             _dropCount++;
             _blendedColor = _dropCount == 1 ? tint : Color.Lerp(_blendedColor, tint, 1f / _dropCount);

@@ -1,3 +1,4 @@
+using BGJ26.Audio;
 using UnityEngine;
 using BGJ26.Potion;
 
@@ -63,7 +64,8 @@ namespace BGJ26.Bench
             var leaf = other.GetComponent<HerbLeaf>();
             if (leaf == null || _brew == null) return;
 
-            _brew.AddToAlembic(leaf.HerbId, leaf.IsGround, leaf.Portion);
+            if (_brew.AddToAlembic(leaf.HerbId, leaf.IsGround, leaf.Portion))
+                ShopAudio.PlayEffect("LeafFirstContactWithAlembic");
             if (_puff != null)
             {
                 var main = _puff.main;

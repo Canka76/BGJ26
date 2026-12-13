@@ -91,6 +91,20 @@ gibi çalışır, sadece tüm ekran tıklanabilir).
 Genelde günün en başında (giriş elementi) kullanılır, ama herhangi bir yerde de
 olabilir.
 
+### 3b. Ses: bitince otomatik ilerler
+
+Ses çalmak için ayrı bir element aç ve başlığına `#sound:Male_Good` gibi bir
+etiket yaz. İçeriği boş bırak ve sonraki repliğe **tam olarak bir bağlantı** çiz.
+Ses bir kez çalar; bu sırada "Devam" butonu görünmez. Ses bitince oyun bağlantıyı
+otomatik izler.
+
+- Klip adları: `Male_Good`, `Male_Bad`, `Female_Good`, `Female_Bad`. Büyük/küçük
+  harfleri aynen yaz, `.wav` uzantısını ekleme.
+- Ses elementine birden fazla `#sound:` etiketi veya `#brew`, `#iksir`, `#end:`,
+  `#gazete:`, `#sprite:`, `#anim:` ekleme. Gerekirse `#flag:` kullanabilirsin.
+- Klip adı `Assets/_Project/Audio/Resources/ShopAudio/Story/` altındaki bir ses
+  dosyasıyla eşleşmezse `Tools/BGJ26/Validate Story` hata bildirir.
+
 ## 4. İksir teslimi
 
 Bir müşteriye iksir verdirmek istediğin elementin başlığına `#iksir` (ya da `#brew`)

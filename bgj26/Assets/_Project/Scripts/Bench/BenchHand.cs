@@ -1,3 +1,4 @@
+using BGJ26.Audio;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -73,6 +74,7 @@ namespace BGJ26.Bench
             State = state;
             Current = target;
             target.OnGrabbed();
+            ShopAudio.PlayEffect("Item.select");
             return true;
         }
 
