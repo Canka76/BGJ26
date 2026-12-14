@@ -96,6 +96,45 @@ namespace BGJ26.Editor
                 foreach (var em in brewConfig.emotions)
                     if (!string.IsNullOrEmpty(em.id)) emotionIds.Add(em.id);
 
+            if (brewConfig?.emotions != null)
+            {
+                var herbIds = new HashSet<string>(StringComparer.Ordinal);
+                if (brewConfig.herbs != null)
+                    foreach (var h in brewConfig.herbs)
+                        if (!string.IsNullOrEmpty(h.id)) herbIds.Add(h.id);
+
+                foreach (var em in brewConfig.emotions)
+                {
+                    if (!em.HasRecipe) continue;
+                    foreach (var herbId in em.recipe)
+                        if (!herbIds.Contains(herbId))
+                            findings.Add(Err("_brewing.json", null,
+                                $"emotion '{em.id}' recipe references unknown herb '{herbId}'"));
+                }
+            }
+
+            var spriteNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/_Project/Story/Resources/Characters" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(path))
+                    if (obj is Sprite s) spriteNames.Add(s.name);
+            }
+            var animNames = new HashSet<string>(StringComparer.Ordinal) { "titre", "zipla", "geri_cekil", "solup_git" };
+
+            var gazeteSpriteNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/_Project/Story/Resources/Newspapers" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(path))
+                    if (obj is Sprite s) gazeteSpriteNames.Add(s.name);
+            }
+
+            var soundClipNames = new HashSet<string>(StringComparer.Ordinal);
+            if (docs.Any(doc => doc.nodes.Any(node => node.kindEnum == NodeKind.Sound)))
+                foreach (var clip in Resources.LoadAll<AudioClip>("ShopAudio/Story"))
+                    soundClipNames.Add(clip.name);
+
             // --- 3. collect every flag that is ever SET across all chapters ------
             var everSetFlags = new HashSet<string>(StringComparer.Ordinal);
             foreach (var doc in docs)
@@ -120,7 +159,7 @@ namespace BGJ26.Editor
             foreach (var doc in docs)
             {
                 string file = doc.chapterId + ".json";
-                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, findings);
+                ValidateDoc(doc, file, emotionIds, everSetFlags, runtimeFlags, spriteNames, animNames, gazeteSpriteNames, soundClipNames, findings);
             }
 
             // --- 5. write Logs/story-validation.txt -----------------------------
@@ -145,6 +184,10 @@ namespace BGJ26.Editor
             HashSet<string> emotionIds,
             HashSet<string> everSetFlags,
             HashSet<string> runtimeFlags,
+            HashSet<string> spriteNames,
+            HashSet<string> animNames,
+            HashSet<string> gazeteSpriteNames,
+            HashSet<string> soundClipNames,
             List<Finding> findings)
         {
             // entryNodeId must resolve
@@ -154,9 +197,27 @@ namespace BGJ26.Editor
             // per-node checks
             foreach (var node in doc.nodes)
             {
+                if (!string.IsNullOrEmpty(node.sprite) && !spriteNames.Contains(node.sprite))
+                    findings.Add(Err(file, node.id, $"unknown sprite '{node.sprite}'"));
+                if (!string.IsNullOrEmpty(node.anim) && !animNames.Contains(node.anim))
+                    findings.Add(Err(file, node.id, $"unknown anim '{node.anim}'"));
+                if (node.kindEnum == NodeKind.Gazete && !gazeteSpriteNames.Contains(node.gazete))
+                    findings.Add(Err(file, node.id, $"unknown gazete sprite '{node.gazete}'"));
+                if (node.kindEnum == NodeKind.Sound)
+                {
+                    if (string.IsNullOrWhiteSpace(node.sound))
+                        findings.Add(Err(file, node.id, "missing sound clip name"));
+                    else if (!soundClipNames.Contains(node.sound))
+                        findings.Add(Err(file, node.id, $"unknown story sound clip '{node.sound}'"));
+                    if (node.choices.Length != 0 || node.routes.Length != 0)
+                        findings.Add(Err(file, node.id, "sound node must have only a nextId exit"));
+                }
+
                 switch (node.kindEnum)
                 {
                     case NodeKind.Line:
+                    case NodeKind.Gazete:
+                    case NodeKind.Sound:
                     case NodeKind.Brew:
                         if (string.IsNullOrEmpty(node.nextId))
                             findings.Add(Err(file, node.id, "missing nextId"));
@@ -200,9 +261,9 @@ namespace BGJ26.Editor
                         else
                         {
                             var last = node.routes[node.routes.Length - 1];
-                            if (last.emotionId != "*" || last.minCloseness != 0f)
+                            if (last.emotionId != "*")
                                 findings.Add(Err(file, node.id,
-                                    "last route must be a catch-all (emotionId '*', minCloseness 0)"));
+                                    "last route must be a catch-all (emotionId '*')"));
                         }
 
                         for (int i = 0; i < node.routes.Length; i++)

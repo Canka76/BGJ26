@@ -61,7 +61,10 @@ namespace BGJ26.Editor
             shopGo.AddComponent<ShopLoop>();
             shopGo.AddComponent<BrewController>();
             shopGo.AddComponent<DialogueView>();
-            shopGo.AddComponent<BrewView>();
+            // BrewView is NOT created here: its panel is hand-built and laid out in the
+            // editor (see BREWING_DESIGN.md), then found at runtime by ShopLoop. If a
+            // BrewPanel prefab exists under Assets/_Project/Prefabs, drop it into the
+            // scene under Canvas before pressing Play.
 
             // --- Save scene ---
             EditorSceneManager.SaveScene(scene, ScenePath);

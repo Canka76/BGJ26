@@ -309,18 +309,72 @@ namespace BGJ26.Editor
 
                 var nodeSetFlags = new List<string>(info.Flags);
 
+                if (info.SoundTagCount > 0)
+                {
+                    if (info.SoundTagCount != 1)
+                        findings.Add(Err(file, nodeId, "sound node must have exactly one #sound: tag"));
+                    else if (!Regex.IsMatch(info.Sound, @"\A[A-Za-z0-9_]+\z"))
+                        findings.Add(Err(file, nodeId, "#sound: must name a clip without its file extension"));
+                    else if (info.IsBrew || info.HasSoundConflictingTag)
+                        findings.Add(Err(file, nodeId, "#sound: cannot be mixed with #brew, #iksir, #end:, #gazete:, #sprite: or #anim:"));
+                    else if (outputConns.Count != 1)
+                        findings.Add(Err(file, nodeId,
+                            $"sound node must have exactly 1 output, found {outputConns.Count}"));
+                    else
+                    {
+                        string targetElId = outputConns[0] != null ? StrField(outputConns[0], "targetid") : "";
+                        string targetNodeId = ResolveNodeId(nodeIdByElement, targetElId, findings, file, nodeId, "sound nextId");
+                        nodes.Add(new StoryNode
+                        {
+                            id = nodeId, kind = "sound", sound = info.Sound, nextId = targetNodeId,
+                            setFlags       = nodeSetFlags.ToArray(),
+                            targetEmotions = Array.Empty<string>(),
+                            choices        = Array.Empty<StoryChoice>(),
+                            routes         = Array.Empty<VerdictRoute>()
+                        });
+                    }
+                    continue;
+                }
+
                 // ---- KIND DECISION (in spec order) ---------------------------
 
                 // 1. brew tag
                 if (info.IsBrew)
                 {
                     EmitBrewNodes(nodeId, speaker, text, nodeSetFlags, outputConns,
-                        elements, components, connections, nodeIdByElement,
-                        defaults, file, nodes, findings, allEmotionIdsUsed);
+                        nodeIdByElement, defaults, file, nodes, findings,
+                        allEmotionIdsUsed, info);
                     continue;
                 }
 
-                // 2. no outputs → end
+                // 2. gazete tag — full-screen newspaper, behaves like a line node (single
+                // next, tap-anywhere-to-continue is a view-layer concern) but carries no
+                // speaker/choices and names a pre-made sprite instead of dynamic text.
+                if (!string.IsNullOrEmpty(info.Gazete))
+                {
+                    if (outputConns.Count != 1)
+                    {
+                        findings.Add(Err(file, nodeId,
+                            $"gazete node must have exactly 1 output, found {outputConns.Count}"));
+                    }
+                    else
+                    {
+                        string targetElId   = outputConns[0] != null ? StrField(outputConns[0], "targetid") : "";
+                        string targetNodeId = ResolveNodeId(nodeIdByElement, targetElId, findings, file, nodeId, "gazete nextId");
+                        nodes.Add(new StoryNode
+                        {
+                            id = nodeId, kind = "gazete", speaker = "", text = text,
+                            nextId         = targetNodeId, sprite = "", anim = "", gazete = info.Gazete,
+                            setFlags       = nodeSetFlags.ToArray(),
+                            targetEmotions = Array.Empty<string>(),
+                            choices        = Array.Empty<StoryChoice>(),
+                            routes         = Array.Empty<VerdictRoute>()
+                        });
+                    }
+                    continue;
+                }
+
+                // 3. no outputs → end
                 if (outputConns.Count == 0)
                 {
                     string outcome = info.EndOutcome;
@@ -332,7 +386,7 @@ namespace BGJ26.Editor
                     nodes.Add(new StoryNode
                     {
                         id = nodeId, kind = "end", speaker = speaker, text = text,
-                        outcome = outcome, nextId = "",
+                        outcome = outcome, nextId = "", sprite = info.Sprite, anim = info.Anim,
                         setFlags       = nodeSetFlags.ToArray(),
                         targetEmotions = Array.Empty<string>(),
                         choices        = Array.Empty<StoryChoice>(),
@@ -341,7 +395,7 @@ namespace BGJ26.Editor
                     continue;
                 }
 
-                // 3+. determine how many outputs are labeled
+                // 4+. determine how many outputs are labeled
                 int labeledCount   = outputConns.Count(c => c != null && HasLabel(c));
                 int unlabeledCount = outputConns.Count - labeledCount;
 
@@ -351,7 +405,7 @@ namespace BGJ26.Editor
                     // fall through; treat as choice so we still emit something
                 }
 
-                // 3. any labeled → choice
+                // 5. any labeled → choice
                 if (labeledCount > 0)
                 {
                     var choices = new List<StoryChoice>();
@@ -378,7 +432,7 @@ namespace BGJ26.Editor
                     nodes.Add(new StoryNode
                     {
                         id = nodeId, kind = "choice", speaker = speaker, text = text,
-                        nextId         = "",
+                        nextId         = "", sprite = info.Sprite, anim = info.Anim,
                         setFlags       = nodeSetFlags.ToArray(),
                         targetEmotions = Array.Empty<string>(),
                         choices        = choices.ToArray(),
@@ -387,7 +441,7 @@ namespace BGJ26.Editor
                     continue;
                 }
 
-                // 4. exactly one unlabeled → line
+                // 6. exactly one unlabeled → line
                 if (outputConns.Count == 1)
                 {
                     string targetElId   = outputConns[0] != null ? StrField(outputConns[0], "targetid") : "";
@@ -395,7 +449,7 @@ namespace BGJ26.Editor
                     nodes.Add(new StoryNode
                     {
                         id = nodeId, kind = "line", speaker = speaker, text = text,
-                        nextId         = targetNodeId,
+                        nextId         = targetNodeId, sprite = info.Sprite, anim = info.Anim,
                         setFlags       = nodeSetFlags.ToArray(),
                         targetEmotions = Array.Empty<string>(),
                         choices        = Array.Empty<StoryChoice>(),
@@ -404,7 +458,7 @@ namespace BGJ26.Editor
                     continue;
                 }
 
-                // 5. two or more unlabeled → error
+                // 7. two or more unlabeled → error
                 findings.Add(Err(file, nodeId,
                     $"{outputConns.Count} unlabeled outputs, cannot pick one"));
             }
@@ -436,15 +490,13 @@ namespace BGJ26.Editor
             string text,
             List<string> setFlags,
             List<Dictionary<string, object>> outputConns,
-            Dictionary<string, object> elements,
-            Dictionary<string, object> components,
-            Dictionary<string, object> allConnections,
             Dictionary<string, string> nodeIdByElement,
             StoryDefaults defaults,
             string file,
             List<StoryNode> nodes,
             List<Finding> findings,
-            SortedSet<string> allEmotionIdsUsed)
+            SortedSet<string> allEmotionIdsUsed,
+            TitleInfo info)
         {
             // collect ordered distinct emotion ids from outputs (for targetEmotions)
             var orderedEmotionIds = new List<string>();
@@ -452,34 +504,33 @@ namespace BGJ26.Editor
 
             // verdict node — one route per brew output + trailing catch-all
             var routes = new List<VerdictRoute>();
+            string otherTargetNodeId = null;
             foreach (var conn in outputConns)
             {
                 if (conn == null) continue;
 
                 string rawLabel = StrField(conn, "label");
-                string compUuid = ExtractComponentMention(rawLabel);
-
-                if (string.IsNullOrEmpty(compUuid))
+                var idMatch = Regex.Match(HtmlToText(rawLabel), @"#iksir:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+                if (!idMatch.Success)
                 {
-                    findings.Add(Err(file, nodeId, "brew branch label has no emotion component mention"));
+                    findings.Add(Err(file, nodeId, "brew branch label has no #iksir:<id> tag"));
                     continue;
                 }
-
-                string emotionId = compUuid; // fallback: uuid as id
-                if (components.TryGetValue(compUuid, out var compVal))
-                {
-                    var cd = MiniJson.Obj(compVal);
-                    if (cd != null && cd.TryGetValue("customId", out var cid))
-                    {
-                        string cids = MiniJson.Str(cid);
-                        if (!string.IsNullOrEmpty(cids)) emotionId = cids;
-                    }
-                }
+                string emotionId = idMatch.Groups[1].Value;
 
                 string targetElId   = StrField(conn, "targetid");
                 string targetNodeId = ResolveNodeId(nodeIdByElement, targetElId, findings, file, nodeId, "brew route target");
 
-                routes.Add(new VerdictRoute { emotionId = emotionId, minCloseness = 0f, nextId = targetNodeId });
+                if (string.Equals(emotionId, "other", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (otherTargetNodeId != null)
+                        findings.Add(Err(file, nodeId, "only one #iksir:other branch is allowed"));
+                    else
+                        otherTargetNodeId = targetNodeId ?? "";
+                    continue;
+                }
+
+                routes.Add(new VerdictRoute { emotionId = emotionId, nextId = targetNodeId });
 
                 if (!string.IsNullOrEmpty(emotionId) && emotionId != "*")
                 {
@@ -489,14 +540,22 @@ namespace BGJ26.Editor
                 }
             }
 
-            // trailing catch-all
-            routes.Add(new VerdictRoute { emotionId = "*", minCloseness = 0f, nextId = nodeId + "__wrong" });
+            // Keep the wildcard last so specific potion routes take precedence.
+            // The existing mixed-potion knob makes the authored fallback serveable.
+            if (otherTargetNodeId != null)
+            {
+                if (!seenEmotionIds.Add("uyumsuz"))
+                    findings.Add(Err(file, nodeId, "#iksir:other and #iksir:uyumsuz cannot share a brew node"));
+                orderedEmotionIds.Add("uyumsuz");
+                allEmotionIdsUsed.Add("uyumsuz");
+            }
+            routes.Add(new VerdictRoute { emotionId = "*", nextId = otherTargetNodeId ?? nodeId + "__wrong" });
 
             // brew node
             nodes.Add(new StoryNode
             {
                 id = nodeId, kind = "brew", speaker = speaker, text = text,
-                nextId         = nodeId + "__verdict",
+                nextId         = nodeId + "__verdict", sprite = info.Sprite, anim = info.Anim,
                 setFlags       = setFlags.ToArray(),
                 targetEmotions = orderedEmotionIds.ToArray(),
                 choices        = Array.Empty<StoryChoice>(),
@@ -507,7 +566,7 @@ namespace BGJ26.Editor
             nodes.Add(new StoryNode
             {
                 id = nodeId + "__verdict", kind = "verdict",
-                speaker = "", text = "", nextId = "",
+                speaker = "", text = "", nextId = "", sprite = "", anim = "",
                 setFlags       = Array.Empty<string>(),
                 targetEmotions = Array.Empty<string>(),
                 choices        = Array.Empty<StoryChoice>(),
@@ -515,11 +574,13 @@ namespace BGJ26.Editor
             });
 
             // __wrong end node
+            if (otherTargetNodeId != null) return;
+
             nodes.Add(new StoryNode
             {
                 id = nodeId + "__wrong", kind = "end",
                 speaker = speaker, text = defaults.wrongPotionText,
-                outcome = defaults.wrongPotionOutcome, nextId = "",
+                outcome = defaults.wrongPotionOutcome, nextId = "", sprite = "", anim = "",
                 setFlags       = Array.Empty<string>(),
                 targetEmotions = Array.Empty<string>(),
                 choices        = Array.Empty<StoryChoice>(),
@@ -609,14 +670,20 @@ namespace BGJ26.Editor
             public string EndOutcome = "";   // empty = untagged
             public List<string> Flags = new List<string>();
             public int? Order;
+            public string Sprite = "";
+            public string Anim = "";
+            public string Gazete = "";
+            public string Sound = "";
+            public int SoundTagCount;
+            public bool HasSoundConflictingTag;
             public string CleanTitle = "";
         }
 
         /// <summary>
-        /// Detects and strips #brew/#iksir, #end:x, #flag:x, #order:x tags from a
-        /// plain-text title. Colon-tags (#end:, #flag:, #order:) are removed entirely;
-        /// the '#' sigil before bare brew-word tags is removed (keeping the word so the
-        /// slug includes it, e.g. "#iksir yapımı" → slug "iksir_yapimi").
+        /// Detects and strips #brew/#iksir and metadata tags such as #end:x or #sound:x from a
+        /// plain-text title. Colon-tags
+        /// are removed entirely; the '#' sigil before bare brew-word tags is removed (keeping
+        /// the word so the slug includes it, e.g. "#iksir yapımı" → slug "iksir_yapimi").
         /// </summary>
         private static TitleInfo ParseTitleTags(string rawTitle)
         {
@@ -635,8 +702,26 @@ namespace BGJ26.Editor
             if (orderMatch.Success && int.TryParse(orderMatch.Groups[1].Value, out int ord))
                 info.Order = ord;
 
+            var spriteMatch = Regex.Match(rawTitle, @"#sprite:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (spriteMatch.Success) info.Sprite = spriteMatch.Groups[1].Value;
+
+            var animMatch = Regex.Match(rawTitle, @"#anim:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (animMatch.Success) info.Anim = animMatch.Groups[1].Value;
+
+            var gazeteMatch = Regex.Match(rawTitle, @"#gazete:([A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (gazeteMatch.Success) info.Gazete = gazeteMatch.Groups[1].Value;
+
+            var soundTags = Regex.Matches(rawTitle, @"#sound:([^#\s]*)", RegexOptions.IgnoreCase);
+            info.SoundTagCount = soundTags.Count;
+            if (info.SoundTagCount > 0)
+            {
+                info.Sound = soundTags[0].Groups[1].Value;
+                info.HasSoundConflictingTag = Regex.IsMatch(rawTitle, @"#(end|gazete|sprite|anim):", RegexOptions.IgnoreCase);
+                rawTitle = Regex.Replace(rawTitle, @"#sound:[^#\s]*", "", RegexOptions.IgnoreCase);
+            }
+
             // remove colon-tags wholesale
-            string clean = Regex.Replace(rawTitle, @"#(end|flag|order):\S+", "", RegexOptions.IgnoreCase);
+            string clean = Regex.Replace(rawTitle, @"#(end|flag|order|sprite|anim|gazete):\S+", "", RegexOptions.IgnoreCase);
             // remove bare '#' sigils (bare brew markers — keep the word itself)
             clean = clean.Replace("#", "");
             clean = Regex.Replace(clean, @"\s+", " ").Trim();
@@ -682,19 +767,6 @@ namespace BGJ26.Editor
             }
 
             return string.Empty;
-        }
-
-        // -----------------------------------------------------------------------
-
-        private static readonly Regex MentionRegex = new Regex(
-            @"class=""mention-component[^""]*""\s+data-id=""([0-9a-fA-F\-]+)""",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-        private static string ExtractComponentMention(string rawLabelHtml)
-        {
-            if (string.IsNullOrEmpty(rawLabelHtml)) return string.Empty;
-            var m = MentionRegex.Match(rawLabelHtml);
-            return m.Success ? m.Groups[1].Value : string.Empty;
         }
 
         // -----------------------------------------------------------------------

@@ -135,6 +135,10 @@ namespace BGJ26.Story
                 node.speaker        ??= string.Empty;
                 node.text           ??= string.Empty;
                 node.nextId         ??= string.Empty;
+                node.sprite         ??= string.Empty;
+                node.anim           ??= string.Empty;
+                node.gazete         ??= string.Empty;
+                node.sound          ??= string.Empty;
                 node.setFlags        = Arr(node.setFlags);
                 node.targetEmotions  = Arr(node.targetEmotions);
                 node.choices        ??= Array.Empty<StoryChoice>();
@@ -162,7 +166,6 @@ namespace BGJ26.Story
                         throw new StoryFormatException(source, node.id, $"route {r} is null");
                     route.emotionId  ??= string.Empty;
                     route.nextId     ??= string.Empty;
-                    route.minCloseness = Mathf.Clamp01(route.minCloseness);
                 }
 
                 doc.index[node.id] = node;
@@ -183,9 +186,11 @@ namespace BGJ26.Story
                 case "brew":    return NodeKind.Brew;
                 case "verdict": return NodeKind.Verdict;
                 case "end":     return NodeKind.End;
+                case "gazete":  return NodeKind.Gazete;
+                case "sound":   return NodeKind.Sound;
                 default:
                     throw new StoryFormatException(source, nodeId,
-                        $"unknown kind '{value}' (expected line|choice|brew|verdict|end)");
+                        $"unknown kind '{value}' (expected line|choice|brew|verdict|end|gazete|sound)");
             }
         }
 

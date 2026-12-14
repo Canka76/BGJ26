@@ -1,0 +1,266 @@
+{
+    "schemaVersion": 1,
+    "order": 1,
+    "chapterId": "customer_03_aristokrat",
+    "displayName": "2.gün",
+    "entryNodeId": "gun_2_giris_kapisi_gate0000",
+    "requireFlags": [],
+    "forbidFlags": [],
+    "nodes": [
+        {
+            "id": "gun_2_giris_kapisi_gate0000",
+            "kind": "choice",
+            "speaker": "",
+            "text": "",
+            "nextId": "",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [
+                {
+                    "text": "",
+                    "nextId": "gazete_olaysiz_yol_d7eacba6",
+                    "requireFlags": [
+                        "brew_uyumsuz"
+                    ],
+                    "forbidFlags": [],
+                    "setFlags": []
+                },
+                {
+                    "text": "",
+                    "nextId": "gazete_intihar_son_23621b92",
+                    "requireFlags": [],
+                    "forbidFlags": [
+                        "brew_uyumsuz"
+                    ],
+                    "setFlags": []
+                }
+            ],
+            "routes": []
+        },
+        {
+            "id": "gazete_intihar_son_23621b92",
+            "kind": "gazete",
+            "speaker": "",
+            "text": "\"BÜYÜK SKANDAL! Gerçekleştirilen teftişte deliren kâtip, müfettişin tüm yolsuzluklarını ve gizli ilişkilerini kahkahalarla itiraf etti. Şehir konseyi bu akşam olağanüstü toplanıyor!\"",
+            "nextId": "ic_ses_1cdafb67",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "gazete_intihar_son",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "ic_ses_1cdafb67",
+            "kind": "line",
+            "speaker": "",
+            "text": "Hmm sanırım kızılkökü göz kararı koymak iyi bir fikir değildi...",
+            "nextId": "aristokrat_9267ac20",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "aristokrat_9267ac20",
+            "kind": "line",
+            "speaker": "Aristokrat",
+            "text": "Aristokrat: (İpek mendiliyle burnunu kapatıp dükkana girer, etrafa tiksinerek bakar) \"Öğğ, burası kaynamış kurbağa ve fakirlik kokuyor. Çabuk ol eczacı, bu lanet şey akşam saçacağım ışığa  engel oluyor\"",
+            "nextId": "aristokrat_d1941a31",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "gazete_olaysiz_yol_d7eacba6",
+            "kind": "gazete",
+            "speaker": "",
+            "text": "\"BALOYA HAZIR MIYIZ?  Lonca hesapları Başmüfettiş'ten tam not aldı. Şehir yönetimi bu başarıyı kutlamak için bu akşam Büyük Saray Balosu'nu düzenliyor!\"",
+            "nextId": "ic_ses_1dbc7584",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "gazete_olaysiz_yol",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "ic_ses_1dbc7584",
+            "kind": "line",
+            "speaker": "",
+            "text": "Belki de hislerime daha fazla güvenmeliyim hehehe",
+            "nextId": "aristokrat_9267ac20",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "aristokrat_d1941a31",
+            "kind": "line",
+            "speaker": "Aristokrat",
+            "text": "Aristokrat: \"Bütün gözler üzerimde olacak ama şu felakete bak!\" (El aynasını suratına doğru uzatır) \"Alnımın tam ortasında iğrenç bir sivilce çıktı! Ayrıca içerideki o sıkıcı tiplerle muhatap olurken yüzümde tek bir mimik bile oynamalı ki buz gibi asil olayım. Altınların hazır, sakın yüzümü mahvetme!\"",
+            "nextId": "iksir_yapimi_110d4504",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "dogru_iksir_6c6ebbc4",
+            "kind": "end",
+            "speaker": "",
+            "text": "Aristokrat: (Yüzünde sıfır mimikle, robot gibi dümdüz bir ses tonuyla el aynasına bakar) \"Hmm. Sivilce gitmiş. İçimdeki bütün heyecan ve öfke de. Şu an kendimi mermer bir heykel kadar asil hissediyorum.\"\n(Kendi yeşil parıltısından dükkanın duvarları aydınlanırken hiç istifini bozmaz) \"Gerçi biraz fazla... aydınlık görünüyorum ama bir asilin kaderi bu değil midir? Bu akşam salondaki herkesi kelimenin tam anlamıyla gölgede bırakacağım. Al paranı, üstü kalsın.\"",
+            "nextId": "",
+            "outcome": "good",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_110d4504",
+            "kind": "brew",
+            "speaker": "",
+            "text": "",
+            "nextId": "iksir_yapimi_110d4504__verdict",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [
+                "huzur",
+                "kibir",
+                "dalgin",
+                "karisik_aristokrat"
+            ],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "iksir_yapimi_110d4504__verdict",
+            "kind": "verdict",
+            "speaker": "",
+            "text": "",
+            "nextId": "",
+            "outcome": "",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": [
+                {
+                    "emotionId": "huzur",
+                    "nextId": "dogru_iksir_6c6ebbc4"
+                },
+                {
+                    "emotionId": "kibir",
+                    "nextId": "yarisi_dogru_8e511bdb"
+                },
+                {
+                    "emotionId": "dalgin",
+                    "nextId": "yarisi_dogru_ec19826f"
+                },
+                {
+                    "emotionId": "karisik_aristokrat",
+                    "nextId": "yanlis_iksir_250ad9d0"
+                },
+                {
+                    "emotionId": "*",
+                    "nextId": "iksir_yapimi_110d4504__wrong"
+                }
+            ]
+        },
+        {
+            "id": "iksir_yapimi_110d4504__wrong",
+            "kind": "end",
+            "speaker": "",
+            "text": "Müşteri şişeye bakıyor, yüzü düşüyor. Bu... istediğim şey değil.",
+            "nextId": "",
+            "outcome": "bad",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "yarisi_dogru_8e511bdb",
+            "kind": "end",
+            "speaker": "",
+            "text": "Aristokrat: (İksiri diker, sivilcesi anında kaybolur ama göz bebekleri büyür ve yerinde zıplamaya başlar) \"AMAN TANRIM! Cildim bebek poposu gibi oldu! Üstelik enerjim tavan yaptı! Bu arada o üzerindeki önlükle korkuluğa benziyorsun! Neyse, şimdi gidip salondaki Düşes'in yüzüne ne kadar yaşlandığını ve peruğunun yamuk durduğunu haykıracağım! Harika bir gece olacak, hahaaa!\"",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "yanlis_iksir_250ad9d0",
+            "kind": "end",
+            "speaker": "",
+            "text": "Aristokrat: (İksiri içer, el aynasına baktığı an tiz bir çığlık atar) \"AAAHHH! SİVİLCEM GİTMEDİĞİ GİBİ ŞİMDİ BİR DE MORARIP ZONKLUYOR! BANA NE İÇİRDİN SENİ ŞARLATAN?!\"\nAristokrat: (Yüzünü peleriniyle kapatıp kapıya koşar) \"Bu akşam bütün şehre rezil olacağım! Senin dükkanını mühürletmezsem bana da prens demesinler!\"",
+            "nextId": "",
+            "outcome": "bad",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        },
+        {
+            "id": "yarisi_dogru_ec19826f",
+            "kind": "end",
+            "speaker": "",
+            "text": "Aristokrat: (İksiri içer, sivilcesi silinir ama gözleri sağa sola kaymaya başlar; boşluğa bakıp irkilir)\"Harika, leke gitti! Ama... şu omzunun arkasında duran mor hayaletler niye benim pelerinime gülüyor? (Havaya el sallayarak) \"Defolun rüküş ruhlar! Benim modamdan ne anlarsınız! Eczacı, dükkanındaki saygısız arkadaşlarına ağzının payını vermezsen ben ne yapacağımı bilirim!\"",
+            "nextId": "",
+            "outcome": "neutral",
+            "sprite": "",
+            "anim": "",
+            "gazete": "",
+            "setFlags": [],
+            "targetEmotions": [],
+            "choices": [],
+            "routes": []
+        }
+    ]
+}

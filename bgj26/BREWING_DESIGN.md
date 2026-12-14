@@ -22,6 +22,10 @@ Diyalog & Hedef Tespiti
 
 ## 2. Arayüz ve Mekanik Bileşenler
 
+`Canvas_Brewing` açık kalır. `Canvas_Brewing → BrewPanel` üzerindeki `BrewView`
+bileşeninde **Hide Outside Brewing** listesine diyalog sırasında gizlenecek
+nesneleri ekleyin. Listede olmayan nesnelerin görünürlüğü değiştirilmez.
+
 ### A. Duygu Haritası (Fal Küresi / Astrolabe UI)
 
 - **Koordinat sistemi:** merkez noktası `(0,0)` olan 2B dairesel radar düzlemi.
@@ -34,15 +38,45 @@ Diyalog & Hedef Tespiti
 
 ### B. Dört Temel Bitki (Vektör Kaynakları)
 
-Tezgâhta 4 ana yönü temsil eden 4 kurutulmuş bitki bulunur. Her damla imleci kendi
-vektör yönünde iter:
+Tezgâhta 4 kurutulmuş bitki bulunur. Her damla imleci kendi vektör yönünde iter.
+Bitkilerin gerçek adları/renkleri `DESIGNER_GUIDE.md` §4a'da; dahili `id`/yön
+değerleri `_brewing.json`'da. **Yönler artık dörtlü (K/G/D/B) değil** — iki duygu
+(`kibir`, `korku`) 90° dışındaki açılara taşındı, böylece her üç duyguya da
+(`kibir`/`korku`/`cesaret`) gerçek bir 2-bitki karışımıyla ulaşılabiliyor ve tek
+bitkiyle "yanlışlıkla" tam isabet alınamıyor:
 
-| Yön | Vektör | Bitki | Renk | Duygu |
-| --- | --- | --- | --- | --- |
-| Kuzey | `(0, +1)` | Ejderha Nefesi | Kırmızı | Öfke / Tutku |
-| Güney | `(0, -1)` | Ağlayan Söğüt | Mavi | Keder / Pişmanlık |
-| Doğu | `(+1, 0)` | Altın Defne | Sarı | Kibir / Cesaret |
-| Batı | `(-1, 0)` | Gece Gölgesi | Mor | Korku / Paranoya |
+| Bitki | Yön (derece) | Vektör (yaklaşık) |
+| --- | --- | --- |
+| Kızıl Kök | 90° (Kuzey) | `(0, 1)` |
+| Fısıltı Otu | 0° (Doğu) | `(1, 0)` |
+| Siyah Gala | 170° | `(-0.98, 0.17)` |
+| İnci Çiçeği | −70° | `(0.34, -0.94)` |
+
+### B2. Rastgele yerleşen duygu daireleri (tekrar oynanabilirlik)
+
+`kibir`/`korku`/`cesaret`/`uyumsuz` artık `_brewing.json`'da sabit `x`/`y` değil,
+bir **tarif** (`recipe: ["bitki_id", "bitki_id"]`) taşıyor. Her oturum başında
+(`BrewController.Awake`), `EmotionLayout.Randomize` her tarif için:
+
+1. Tarifteki iki bitkinin yönünü rastgele bir ağırlıkla (`1x`–`recipeMaxRatio`)
+   karıştırıp birleşik bir yön bulur,
+2. O yönde, merkeze `recipeMinDist`–`min(recipeMaxDist, mapRadius − radius)` arası
+   rastgele bir mesafede bir nokta dener — üst sınır dairenin kendi yarıçapını
+   düşer, yoksa daire radar spritetının dışına taşabilir (bu tam olarak yaşanmış
+   bir bug'du: `recipeMaxDist` tek başına `mapRadius`'tan küçük olsa da, dairenin
+   kendi yarıçapı eklenince dış kenar haritanın dışına çıkıyordu),
+3. Noktayı hiçbir bitkinin ışınına ve daha önce yerleştirilmiş başka bir tarif
+   dairesine değmeyecek şekilde kabul eder (200 deneme; bulamazsa en az çakışan
+   adayı kullanıp uyarı basar).
+
+Sonuç: **aynı iki bitkiyle her oynanışta farklı bir oran** hedefe ulaştırır —
+knoblar sabit bir noktada değil. `ofke`/`keder`/`sucluluk` ve demo sabitleri
+(`power_elixir`/`wisdom_elixir`, `recipe` alanı yok) bu sistemin dışında, sabit
+kalır. Dört bitkinin **tamamına** bir tarif karşılık gelir — `uyumsuz`
+(Siyah Gala + İnci Çiçeği) "yanlış/alakasız karışım" sonucunu temsil eder; o
+dairenin dışında kalan her şey zaten mevcut miss/catch-all yoluna düşer.
+Smoke test Case J, 200 tohum boyunca dört kuralı (mesafe aralığı, haritanın
+içinde kalma, ışın çakışmaması, daire çakışmaması) doğrular.
 
 ### C. Havan ve Öğütme (Vektör Çarpanı)
 
